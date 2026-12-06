@@ -440,7 +440,9 @@
     x.font = '800 300px ' + sans; x.fillStyle = col[0]; x.fillText(S.STEMS[r.dayMaster], W / 2, top + 210);
     pill(tr('일간 · ', 'Day master · ') + stemLabel(r.dayMaster), W / 2, top + 420, '800 38px ' + sans, '#fff', col[0], 34, 70);
     // 제목 (길면 두 줄)
-    x.font = '800 64px ' + sans; x.fillStyle = '#17181c';
+    var ts = 64; x.font = '800 64px ' + sans; // 긴 제목은 글자를 줄여 한 줄에 맞춘다 (두 줄이 되면 아래 글과 겹친다)
+    while (x.measureText(dm.title).width > W - 160 && ts > 46) { ts -= 2; x.font = '800 ' + ts + 'px ' + sans; }
+    x.fillStyle = '#17181c';
     var words = dm.title.split(' '), l1 = dm.title, l2 = '';
     if (x.measureText(dm.title).width > W - 160) { var cut = Math.ceil(words.length / 2); l1 = words.slice(0, cut).join(' '); l2 = words.slice(cut).join(' '); }
     x.fillText(l1, W / 2, top + 530); if (l2) x.fillText(l2, W / 2, top + 610);
