@@ -1,0 +1,511 @@
+/* 여덟 글자 앱 — 화면 (시안 B 오늘의 색)
+   계산: js/saju.js, 풀이 글: js/texts.js (둘 다 사이트에서 복사), 오늘·이달 운세: js/fortune.js
+   저장: 사람 목록은 이 기기의 localStorage 에만 둔다. 서버로 보내는 것은 없다. 주소(URL)에도 넣지 않는다. */
+(function () {
+  'use strict';
+  var S = window.Saju, T = window.SajuTexts, F = window.SajuFortune, doc = document;
+  var EL = ['wood', 'fire', 'earth', 'metal', 'water'];
+  var EL_COLOR = [['#1f8f51', '#e3f6eb'], ['#d8432b', '#fde8e4'], ['#9a6c00', '#fbf1d6'], ['#626978', '#eef0f4'], ['#1f66c9', '#e2eefc']];
+  var K_PEOPLE = 'eight-app-people', K_CUR = 'eight-app-current', K_LANG = 'eight-lang';
+  var SITE = 'https://eight-letters.github.io/eight-letters/';
+
+  // ---------- 작은 도구 ----------
+  function $(id) { return doc.getElementById(id); }
+  function lang() { return doc.documentElement.getAttribute('data-lang') === 'en' ? 'en' : 'ko'; }
+  function tr(ko, en) { return lang() === 'en' ? en : ko; }
+  function N() { return T.names[lang()]; }
+  function store(key, val) {
+    try {
+      if (val === undefined) return localStorage.getItem(key);
+      if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, val);
+    } catch (e) { /* 저장을 막아 둔 브라우저에서는 저장 없이 동작한다 */ }
+    return null;
+  }
+  // h('div', { class: 'x', text: '글' }, 자식...) — 글은 textContent 로만 넣는다.
+  function h(tag, attrs) {
+    var el = doc.createElement(tag), k;
+    for (k in attrs || {}) {
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'text') el.textContent = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === 'string' ? doc.createTextNode(c) : c);
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function hasBatchim(word) {
+    var c = word.charCodeAt(word.length - 1);
+    return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
+  }
+  function stemLabel(s) { var e = S.STEM_ELEMENT[s]; return S.STEMS[s] + N().elementHan[e] + ' ' + N().stems[s] + (lang() === 'en' ? ' ' : '') + N().elementSound[e]; }
+  function elLabel(e) { return N().elements[e] + ' ' + N().elementHan[e]; }
+  function pillarName(p) { return N().stems[p.s] + (lang() === 'en' ? '-' : '') + N().branches[p.b].toLowerCase(); }
+  function pillarNameKo(p) { return lang() === 'en' ? N().stems[p.s] + '-' + N().branches[p.b].toLowerCase() : N().stems[p.s] + N().branches[p.b]; }
+
+  // ---------- 상태 ----------
+  var state = { tab: 'today', view: null, editId: null, open: null, match: { a: null, b: null } };
+  var people = loadPeople();
+  var curId = store(K_CUR);
+  if (!find(curId)) curId = people[0] ? people[0].id : null;
+
+  function clean(p) {
+    if (!p || typeof p !== 'object') return null;
+    var o = {
+      id: String(p.id || ''), name: String(p.name || '').slice(0, 20),
+      calendar: p.calendar === 'lunar' ? 'lunar' : 'solar', year: +p.year, month: +p.month, day: +p.day,
+      leap: !!p.leap, unknownTime: !!p.unknownTime, hour: +p.hour || 0, minute: +p.minute || 0,
+    };
+    return o.id && o.name ? o : null;
+  }
+  function loadPeople() {
+    var list = [];
+    try { list = JSON.parse(store(K_PEOPLE) || '[]'); } catch (e) { list = []; }
+    return (Array.isArray(list) ? list : []).map(clean).filter(Boolean);
+  }
+  function savePeople() { store(K_PEOPLE, JSON.stringify(people)); store(K_CUR, curId); }
+  function find(id) { for (var i = 0; i < people.length; i++) if (people[i].id === id) return people[i]; return null; }
+  function cur() { return find(curId); }
+  function calc(p) { return S.compute(p); }
+  function birthLine(p) {
+    var t = p.unknownTime ? tr('시간 모름', 'time unknown') : pad(p.hour) + ':' + pad(p.minute);
+    var cal = p.calendar === 'lunar' ? tr('음력', 'Lunar') : tr('양력', 'Solar');
+    return cal + ' ' + p.year + '.' + (p.calendar === 'lunar' && p.leap ? tr('윤', 'leap ') : '') + p.month + '.' + p.day + ' · ' + t;
+  }
+
+  // ---------- 그리기 ----------
+  var scr = $('scr'), tabs = $('tabs'), sheet = $('sheet');
+  var TABS = [['today', '日', '오늘', 'Today'], ['chart', '八', '사주', 'Chart'], ['match', '合', '궁합', 'Match'], ['people', '人', '사람들', 'People']];
+
+  function go(tab) { state.tab = tab; state.view = null; state.open = null; render(true); }
+  function render(toTop) {
+    doc.title = tr('여덟 글자', 'Eight Letters');
+    clear(scr);
+    var first = !people.length;
+    tabs.hidden = first || !!state.view;
+    if (first) add(scr, formView(null, true));
+    else if (state.view === 'form') add(scr, formView(find(state.editId), false));
+    else if (state.view === 'about') add(scr, aboutView());
+    else if (state.view === 'install') add(scr, installView());
+    else add(scr, { today: todayView, chart: chartView, match: matchView, people: peopleView }[state.tab]());
+    clear(tabs);
+    add(tabs, TABS.map(function (t) {
+      return h('button', { type: 'button', 'aria-current': state.tab === t[0] ? 'page' : null, onclick: function () { go(t[0]); } },
+        h('i', { 'aria-hidden': 'true', lang: 'zh-Hant', text: t[1] }), tr(t[2], t[3]));
+    }));
+    if (toTop) { window.scrollTo(0, 0); }
+  }
+
+  function whoButton(r) {
+    var p = cur();
+    return h('button', { type: 'button', class: 'who ' + EL[S.STEM_ELEMENT[r.dayMaster]], 'aria-label': tr('사람 바꾸기: ', 'Change person: ') + p.name, onclick: pickPerson },
+      h('i', { 'aria-hidden': 'true', lang: 'zh-Hant', text: S.STEMS[r.dayMaster] }), h('span', { text: p.name }), ' ▾');
+  }
+  function pickPerson() {
+    openSheet(tr('누구의 사주를 볼까요', 'Whose chart?'), [
+      h('div', { class: 'card list' }, people.map(function (p) {
+        var r = calc(p);
+        return h('div', { class: 'item' },
+          h('span', { class: 'av ' + EL[S.STEM_ELEMENT[r.dayMaster]], lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[r.dayMaster] }),
+          h('button', { type: 'button', class: 'pick', onclick: function () { curId = p.id; savePeople(); closeSheet(); render(); } },
+            h('b', { text: p.name }), h('small', { text: birthLine(p) })),
+          p.id === curId ? h('span', { class: 'on', text: tr('보는 중', 'Viewing') }) : null);
+      })),
+      h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet, text: tr('닫기', 'Close') }),
+    ]);
+  }
+
+  // ----- 오늘 -----
+  var REL_LINE = {
+    same: ['같은 오행끼리 만난 날입니다.', 'Your element meets the same element today.'],
+    output: ['내 기운이 오늘의 기운을 낳는 날입니다.', 'Your element feeds today\'s element.'],
+    wealth: ['내 기운이 오늘의 기운을 다스리는 날입니다.', 'Your element handles today\'s element.'],
+    power: ['오늘의 기운이 내 기운을 다듬는 날입니다.', 'Today\'s element shapes yours.'],
+    resource: ['오늘의 기운이 내 기운을 도와주는 날입니다.', 'Today\'s element supports yours.'],
+  };
+  function dateLabel(now) {
+    var d = new Date(now.y, now.m - 1, now.d);
+    if (lang() === 'en') return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ', ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][now.m - 1] + ' ' + now.d;
+    return now.m + '월 ' + now.d + '일 ' + '일월화수목금토'.charAt(d.getDay()) + '요일';
+  }
+  function todayView() {
+    var p = cur(), r = calc(p), now = F.at(S, new Date());
+    var d = F.daily(S, r.dayMaster, now, lang()), m = F.monthly(S, r.dayMaster, now, lang());
+    var ye = S.STEM_ELEMENT[now.year.s], yrel = S.relation(S.STEM_ELEMENT[r.dayMaster], ye), yt = T.yearTexts[lang()].relation[yrel];
+    var myE = S.STEM_ELEMENT[r.dayMaster];
+    var detail = null;
+    if (state.open === 'month') detail = h('div', { class: 'card ' + EL[m.element] }, h('span', { class: 'badge', text: tr('이달 · ', 'This month · ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b] + ' ' + pillarNameKo(m.pillar) + tr('월', ' month') }), h('h3', { text: m.title }), h('p', { text: m.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 달은 절기에 바뀝니다.', 'In Saju the month changes at a solar term.') }));
+    if (state.open === 'year') detail = h('div', { class: 'card ' + EL[ye] }, h('span', { class: 'badge', text: now.year && (S.yearAt(new Date()).sajuYear + ' · ' + S.STEMS[now.year.s] + S.BRANCHES[now.year.b] + ' ' + pillarNameKo(now.year) + tr('년', ' year')) }), h('h3', { text: yt.title }), h('p', { text: T.yearTexts[lang()].mood[ye] }), h('p', { text: yt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 해는 입춘(2월 4일 무렵)에 바뀝니다.', 'In Saju the year changes at Ipchun (around Feb 4).') }));
+    function mini(key, e, label, title) {
+      return h('button', { type: 'button', class: EL[e], 'aria-expanded': state.open === key ? 'true' : 'false', onclick: function () { state.open = state.open === key ? null : key; render(); } },
+        h('span', { class: 'badge', text: label }), h('b', { text: title }), h('small', { text: state.open === key ? tr('접기', 'Hide') : tr('눌러서 읽기', 'Tap to read') }));
+    }
+    return [
+      h('section', { class: 'hero ' + EL[d.element] },
+        h('div', { class: 'top', style: 'margin:0' }, whoButton(r), h('span', { class: 'date', text: dateLabel(now) })),
+        h('div', { class: 'big' }, h('b', { lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[d.pillar.s] }),
+          h('div', {}, h('span', { class: 'badge', text: tr('오늘 · ', 'Today · ') + S.STEMS[d.pillar.s] + S.BRANCHES[d.pillar.b] + ' ' + pillarNameKo(d.pillar) + tr('일', ' day') }), h('h2', { text: d.title }))),
+        h('p', { text: d.mood + ' ' + d.body })),
+      h('div', { class: 'mini' },
+        mini('month', m.element, tr('이달 ', 'Month ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b], m.title),
+        mini('year', ye, tr('올해 ', 'Year ') + S.STEMS[now.year.s] + S.BRANCHES[now.year.b], yt.title)),
+      detail,
+      h('div', { class: 'card' },
+        h('span', { class: 'badge', style: 'background:var(--soft);color:var(--muted)', text: p.name + ' ' + S.STEMS[r.dayMaster] + N().elementHan[myE] + ' × ' + tr('오늘 ', 'today ') + S.STEMS[d.pillar.s] + N().elementHan[d.element] }),
+        h('p', { style: 'margin-top:6px', text: tr.apply(null, REL_LINE[d.relation]) + ' ' + tr('오늘의 운세는 내 일간과 그날 천간의 오행 관계로 고른 글입니다.', 'The daily reading is chosen from how your day master relates to the day\'s stem.') })),
+      h('p', { class: 'small', text: tr('풀이는 재미와 참고를 위한 것입니다. 중요한 결정의 근거로 삼지 마세요.', 'Readings are for fun and reference. Please do not base important decisions on them.') }),
+    ];
+  }
+
+  // ----- 사주 -----
+  function notesFor(r, who) {
+    var out = [], b = r.notes.boundary;
+    if (r.notes.unknownTime) out.push(tr('태어난 시간을 몰라 시주를 비워 두었습니다. 여섯 글자로 풀이합니다.', 'The hour pillar is left empty because the time of birth is unknown. The reading uses six letters.'));
+    if (b === 'very-near') out.push(tr('절기가 바뀌는 시각에서 1시간 안에 태어났습니다. 계산 오차 범위 안이라 월주(또는 연주)가 바로 앞이나 뒤의 것일 수 있습니다.', 'Born within an hour of a solar term. That is within the margin of error, so the month (or year) pillar could be the one just before or after.'));
+    if (b === 'near') out.push(tr('절기가 바뀌는 날 근처에 태어났습니다. 한국 시간으로 계산했으니, 한국 밖에서 태어났다면 월주(또는 연주)가 다를 수 있습니다.', 'Born close to a solar term. The chart assumes Korea Standard Time, so for a birth outside Korea the month (or year) pillar may differ.'));
+    if (b === 'unknown-time') out.push(tr('절기가 바뀌는 날에 태어났습니다. 태어난 시간에 따라 월주(또는 연주)가 달라질 수 있어, 낮 12시를 기준으로 계산했습니다.', 'Born on the day a solar term begins. The month (or year) pillar depends on the time of birth; noon was assumed.'));
+    if (r.notes.lateNight) out.push(tr('밤 11시대에 태어났습니다. 일주는 그날 것을 쓰고 시주는 자시(子時)로 계산했습니다. 다음 날로 넘겨 보는 방식도 있습니다.', 'Born between 11 p.m. and midnight. The day pillar stays that day and the hour is counted as Ja (子). Some schools move it to the next day instead.'));
+    return out.map(function (t) { return h('p', { class: 'note', text: (who ? who + ': ' : '') + t }); });
+  }
+  function pillarsCard(r) {
+    return h('div', { class: 'card' }, h('div', { class: 'pillars' }, ['hour', 'day', 'month', 'year'].map(function (k) {
+      var p = r.pillars[k];
+      function ch(han, e, read) { return h('span', { class: 'ch ' + EL[e], lang: 'zh-Hant' }, han, h('em', { lang: lang(), text: read })); }
+      return h('div', { class: 'pillar' + (k === 'day' ? ' me' : '') },
+        h('small', { text: N().pillars[k] + (k === 'day' ? tr(' · 나', ' · me') : '') }),
+        p ? [ch(S.STEMS[p.s], S.STEM_ELEMENT[p.s], N().stems[p.s]), ch(S.BRANCHES[p.b], S.BRANCH_ELEMENT[p.b], N().branches[p.b])]
+          : [h('span', { class: 'ch none', text: '?' }, h('em', { text: tr('모름', 'unknown') })), h('span', { class: 'ch none', text: '?' }, h('em', { text: tr('모름', 'unknown') }))]);
+    })));
+  }
+  function elementsCard(r) {
+    var et = T.elementTexts[lang()], max = Math.max.apply(null, r.elements), lines = [], missing = false;
+    r.elements.forEach(function (n, i) { if (n >= 3) lines.push(et.many[i]); });
+    r.elements.forEach(function (n, i) { if (n === 0) { lines.push(et.none[i]); missing = true; } });
+    if (!lines.length) lines.push(et.balanced);
+    return h('div', { class: 'card' },
+      h('span', { class: 'badge', style: 'background:var(--soft);color:var(--muted)', text: tr('오행', 'Five elements') }),
+      h('div', { class: 'bars' }, r.elements.map(function (n, i) {
+        return h('div', { class: EL[i] }, h('span', { text: elLabel(i) }), h('u', {}, h('s', { style: 'width:' + (max ? Math.round(n / max * 100) : 0) + '%' })), String(n));
+      })),
+      lines.map(function (t) { return h('p', { text: t }); }),
+      missing ? h('p', { class: 'small', style: 'margin:8px 0 0', text: et.missingNote }) : null,
+      r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('태어난 시간을 몰라 여섯 글자만 셌습니다.', 'Only six letters were counted because the time of birth is unknown.') }) : null);
+  }
+  function chartView() {
+    var p = cur(), r = calc(p), dm = T.dayMasters[lang()][r.dayMaster], e = S.STEM_ELEMENT[r.dayMaster], l = r.lunar;
+    var dates = tr('양력 ', 'Solar ') + r.solar.y + '.' + r.solar.m + '.' + r.solar.d + (l ? ' · ' + tr('음력 ', 'Lunar ') + l.y + '.' + (l.leap ? tr('윤', 'leap ') : '') + l.m + '.' + l.d : '');
+    return [
+      h('section', { class: 'hero center ' + EL[e] },
+        h('div', { class: 'top', style: 'margin:0' }, whoButton(r), h('span', { class: 'date', text: dates })),
+        h('span', { class: 'glyph', lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[r.dayMaster] }),
+        h('span', { class: 'badge', text: tr('일간 · ', 'Day master · ') + stemLabel(r.dayMaster) }),
+        h('h2', { text: dm.title }),
+        h('div', { class: 'chips' }, dm.strengths.map(function (s) { return h('span', { text: s }); }))),
+      h('div', { class: 'card' }, h('p', { text: dm.body }), h('p', { class: 'tip', text: dm.tip })),
+      pillarsCard(r), notesFor(r), elementsCard(r),
+      h('button', { type: 'button', class: 'btn', onclick: function () { imageSheet(p, r); }, text: tr('이미지로 저장', 'Save as image') }),
+      h('p', { class: 'small', text: tr('일간은 태어난 날의 위 글자로, 사주에서 "나"를 나타냅니다. 풀이는 재미와 참고를 위한 것입니다.', 'The day master is the upper letter of your day of birth and stands for "you". Readings are for fun and reference.') }),
+    ];
+  }
+
+  // ----- 궁합 -----
+  function fillNames(s, A, B) {
+    return s.replace(/(^|[.!?]\s+)?\{([AB])\}(이|은|을)?/g, function (m, pre, ph, josa) {
+      var w = ph === 'A' ? A : B;
+      // 받침에 따라 조사를 맞춘다. "나"는 "나가"가 아니라 "내가"로 쓴다.
+      if (josa && !hasBatchim(w)) josa = { '이': '가', '은': '는', '을': '를' }[josa];
+      if (w === '나' && josa === '가') w = '내';
+      // 영어는 이름이 문장 속에서 어색하지 않도록 따옴표로 감싼다 (예: “Me” helps “Mom” grow).
+      if (lang() === 'en') w = '“' + w + '”';
+      return (pre || '') + w + (josa || '');
+    });
+  }
+  function matchView() {
+    if (people.length < 2) {
+      return [
+        h('div', { class: 'top' }, h('h1', { text: tr('궁합', 'Match') })),
+        h('div', { class: 'card' }, h('h3', { style: 'margin-top:0', text: tr('한 사람을 더 저장해 주세요', 'Add one more person') }),
+          h('p', { text: tr('궁합은 저장한 사람 가운데 두 명을 골라 봅니다. 점수는 매기지 않습니다.', 'A match compares two saved people. There is no score.') })),
+        h('button', { type: 'button', class: 'btn', onclick: function () { state.view = 'form'; state.editId = null; render(true); }, text: tr('+ 사람 더하기', '+ Add a person') }),
+      ];
+    }
+    var a = find(state.match.a) || cur(), b = find(state.match.b);
+    if (!b || b.id === a.id) b = people.filter(function (x) { return x.id !== a.id; })[0];
+    state.match = { a: a.id, b: b.id };
+    function sel(key, label) {
+      var s = h('select', { class: 'in', id: 'm-' + key, onchange: function () {
+        var other = key === 'a' ? 'b' : 'a';
+        if (s.value === state.match[other]) state.match[other] = state.match[key]; // 같은 사람을 고르면 서로 바꾼다
+        state.match[key] = s.value; render();
+      } }, people.map(function (p) { return h('option', { value: p.id, selected: p.id === state.match[key], text: p.name }); }));
+      return h('div', {}, h('label', { class: 'l', for: 'm-' + key, text: label }), s);
+    }
+    var ra = calc(a), rb = calc(b), ea = S.STEM_ELEMENT[ra.dayMaster], eb = S.STEM_ELEMENT[rb.dayMaster];
+    var key = S.stemsCombine(ra.dayMaster, rb.dayMaster) ? 'combine' : S.relation(ea, eb), mt = T.matchTexts[lang()];
+    function who(p, r, e) {
+      return h('div', {}, h('span', { class: 'av ' + EL[e], lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[r.dayMaster] }), h('b', { text: p.name }), h('small', { text: stemLabel(r.dayMaster) }));
+    }
+    function person(p, r, e) {
+      var dm = T.dayMasters[lang()][r.dayMaster];
+      return h('div', { class: 'card ' + EL[e] }, h('span', { class: 'badge', text: p.name + ' · ' + stemLabel(r.dayMaster) }), h('h3', { text: dm.title }), h('p', { text: dm.body }));
+    }
+    return [
+      h('div', { class: 'top' }, h('h1', { text: tr('궁합', 'Match') })),
+      h('form', { class: 'card', onsubmit: function (ev) { ev.preventDefault(); } }, h('div', { class: 'row2' }, sel('a', tr('첫째 사람', 'First person')), sel('b', tr('둘째 사람', 'Second person')))),
+      h('div', { class: 'card' },
+        h('div', { class: 'pair' }, who(a, ra, ea), h('span', { class: 'x', 'aria-hidden': 'true', text: '×' }), who(b, rb, eb)),
+        h('h3', { style: 'margin-top:14px;text-align:center', text: fillNames(mt[key].title, a.name, b.name) }),
+        h('p', { text: fillNames(mt[key].body, a.name, b.name) }),
+        h('p', { class: 'small', style: 'margin:10px 0 0', text: mt.note })),
+      person(a, ra, ea), person(b, rb, eb),
+      notesFor(ra, a.name), notesFor(rb, b.name),
+    ];
+  }
+
+  // ----- 사람들 -----
+  function setLang(l) {
+    doc.documentElement.setAttribute('data-lang', l); doc.documentElement.lang = l; store(K_LANG, l); render();
+  }
+  function peopleView() {
+    function langRadio(v, label) {
+      return h('label', {}, h('input', { type: 'radio', name: 'lang', value: v, checked: lang() === v, onchange: function () { setLang(v); } }), h('span', { text: label }));
+    }
+    return [
+      h('div', { class: 'top' }, h('h1', { text: tr('사람들', 'People') }), h('span', { class: 'date', text: tr(people.length + '명', people.length + (people.length === 1 ? ' person' : ' people')) })),
+      h('div', { class: 'card list' }, people.map(function (p) {
+        var r = calc(p);
+        return h('div', { class: 'item' },
+          h('span', { class: 'av ' + EL[S.STEM_ELEMENT[r.dayMaster]], lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[r.dayMaster] }),
+          h('button', { type: 'button', class: 'pick', 'aria-label': p.name + (p.id === curId ? tr(' (보는 중)', ' (viewing)') : tr(' 고르기', ', select')), onclick: function () { curId = p.id; savePeople(); render(); } },
+            h('b', {}, p.id === curId ? h('span', { class: 'on', text: tr('보는 중', 'Viewing') }) : null, p.name), h('small', { text: birthLine(p) })),
+          h('button', { type: 'button', class: 'edit', 'aria-label': p.name + tr(' 고치기', ', edit'), onclick: function () { state.view = 'form'; state.editId = p.id; render(true); }, text: tr('고치기', 'Edit') }));
+      })),
+      h('button', { type: 'button', class: 'btn', onclick: function () { state.view = 'form'; state.editId = null; render(true); }, text: tr('+ 사람 더하기', '+ Add a person') }),
+      h('p', { class: 'small', text: tr('이 기기에만 저장됩니다. 서버로 보내지 않습니다. 브라우저 데이터를 지우면 함께 사라집니다.', 'Saved on this device only. Nothing is sent to a server. Clearing browser data removes it.') }),
+      h('div', { class: 'card menu' },
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14.5px;font-weight:700' },
+          h('span', { id: 'lang-l', text: tr('언어', 'Language') }), h('div', { class: 'seg langseg', role: 'radiogroup', 'aria-labelledby': 'lang-l' }, langRadio('ko', '한국어'), langRadio('en', 'English'))),
+        h('button', { type: 'button', onclick: function () { state.view = 'install'; render(true); } }, tr('홈 화면에 설치하는 법', 'How to install on the home screen'), h('span', { 'aria-hidden': 'true', text: '›' })),
+        h('button', { type: 'button', onclick: function () { state.view = 'about'; render(true); } }, tr('안내와 계산 방식', 'About and how it is calculated'), h('span', { 'aria-hidden': 'true', text: '›' })),
+        h('a', { href: SITE, target: '_blank', rel: 'noopener' }, tr('여덟 글자 웹사이트 (사주 배우기, 영상)', 'Eight Letters website (learn Saju, videos)'), h('span', { 'aria-hidden': 'true', text: '↗' })),
+        h('button', { type: 'button', class: 'red', onclick: function () {
+          if (!window.confirm(tr('저장한 사람 ' + people.length + '명을 모두 지울까요? 되돌릴 수 없습니다.', 'Delete all ' + people.length + ' saved people? This cannot be undone.'))) return;
+          people = []; curId = null; store(K_PEOPLE, null); store(K_CUR, null); state.tab = 'today'; state.match = { a: null, b: null }; render(true);
+        } }, tr('모두 지우기', 'Delete everything'))),
+    ];
+  }
+
+  // ----- 사람 더하기 / 고치기 -----
+  var ERR = {
+    name: ['이름(별명)을 넣어 주세요.', 'Please enter a name or nickname.'],
+    date: ['생년월일을 다시 확인해 주세요. 없는 날짜입니다.', 'Please check the date of birth. That date does not exist.'],
+    empty: ['생년월일을 모두 넣어 주세요.', 'Please fill in the year, month and day.'],
+    range: ['1900년부터 2100년까지만 볼 수 있어요.', 'Only years from 1900 to 2100 are supported.'],
+    time: ['태어난 시간을 넣거나 "태어난 시간을 몰라요"를 골라 주세요.', 'Enter a time of birth, or tick "I do not know the time of birth".'],
+    'lunar-date': ['그런 음력 날짜가 없습니다. 윤달 여부와 날짜를 확인해 주세요.', 'That lunar date does not exist. Please check the day and the leap month box.'],
+    'lunar-unsupported': ['이 브라우저에서는 음력을 바꿀 수 없어요. 양력으로 넣어 주세요.', 'This browser cannot convert lunar dates. Please enter a solar date.'],
+  };
+  function formView(p, first) {
+    var v = p || { name: first ? tr('나', 'Me') : '', calendar: 'solar', year: '', month: '', day: '', leap: false, unknownTime: false, hour: 0, minute: 0 };
+    function opts(n, val) { var o = [h('option', { value: '', text: '' })]; for (var i = 1; i <= n; i++) o.push(h('option', { value: i, selected: +val === i, text: String(i) })); return o; }
+    var name = h('input', { class: 'in', id: 'f-name', type: 'text', maxlength: 20, autocomplete: 'off', value: v.name });
+    var solar = h('input', { type: 'radio', name: 'f-cal', value: 'solar', checked: v.calendar !== 'lunar' });
+    var lunar = h('input', { type: 'radio', name: 'f-cal', value: 'lunar', checked: v.calendar === 'lunar' });
+    var y = h('input', { class: 'in', id: 'f-y', type: 'number', inputmode: 'numeric', min: S.MIN_YEAR, max: S.MAX_YEAR, placeholder: '1995', value: v.year });
+    var m = h('select', { class: 'in', id: 'f-m' }, opts(12, v.month)), d = h('select', { class: 'in', id: 'f-d' }, opts(31, v.day));
+    var leap = h('input', { type: 'checkbox', id: 'f-leap', checked: !!v.leap });
+    var leapRow = h('label', { class: 'check', for: 'f-leap', hidden: v.calendar !== 'lunar' }, leap, tr('윤달이에요', 'Leap month'));
+    var t = h('input', { class: 'in', id: 'f-t', type: 'time', value: p && !p.unknownTime ? pad(p.hour) + ':' + pad(p.minute) : '', disabled: !!v.unknownTime });
+    var unknown = h('input', { type: 'checkbox', id: 'f-unknown', checked: !!v.unknownTime });
+    var err = h('p', { class: 'err', role: 'alert', hidden: true });
+    function sync() { leapRow.hidden = !lunar.checked; if (!lunar.checked) leap.checked = false; t.disabled = unknown.checked; if (unknown.checked) t.value = ''; }
+    [solar, lunar, unknown].forEach(function (el) { el.addEventListener('change', sync); });
+    function fail(code) { err.textContent = tr.apply(null, ERR[code] || ERR.date); err.hidden = false; }
+    function submit(ev) {
+      ev.preventDefault();
+      var nm = name.value.trim();
+      if (!nm) return fail('name');
+      if (!y.value || !m.value || !d.value) return fail('empty');
+      var tm = /^(\d{1,2}):(\d{2})/.exec(t.value || '');
+      if (!unknown.checked && !tm) return fail('time');
+      var rec = { id: p ? p.id : 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: nm.slice(0, 20),
+        calendar: lunar.checked ? 'lunar' : 'solar', year: parseInt(y.value, 10), month: parseInt(m.value, 10), day: parseInt(d.value, 10),
+        leap: leap.checked, unknownTime: unknown.checked, hour: tm ? +tm[1] : 0, minute: tm ? +tm[2] : 0 };
+      var r = S.compute(rec);
+      if (!r.ok) return fail(r.error);
+      if (p) people = people.map(function (x) { return x.id === p.id ? rec : x; }); else { people.push(rec); curId = rec.id; }
+      savePeople(); state.view = null; if (first) state.tab = 'today'; render(true);
+    }
+    function back() { state.view = null; render(true); }
+    return [
+      first ? h('div', { class: 'intro' }, h('span', { class: 'logo', lang: 'zh-Hant', 'aria-hidden': 'true', text: '八' }),
+        h('h1', { text: tr('태어난 날의 여덟 글자', 'The eight letters of your birthday') }),
+        h('p', { text: tr('생일을 넣으면 내 사주와 오늘의 운세를 보여 드려요.', 'Enter your birthday to see your chart and a reading for today.') }))
+        : h('div', { class: 'top' }, h('h1', { text: p ? tr('고치기', 'Edit') : tr('사람 더하기', 'Add a person') }), h('button', { type: 'button', class: 'back', onclick: back, text: tr('취소', 'Cancel') })),
+      h('form', { class: 'card', novalidate: true, onsubmit: submit },
+        h('div', { class: 'f', style: 'margin-top:0' }, h('label', { class: 'l', for: 'f-name', text: tr('이름 (별명)', 'Name (nickname)') }), name),
+        h('fieldset', {}, h('legend', { text: tr('달력', 'Calendar') }),
+          h('div', { class: 'seg' }, h('label', {}, solar, h('span', { text: tr('양력', 'Solar') })), h('label', {}, lunar, h('span', { text: tr('음력', 'Lunar') })))),
+        h('fieldset', {}, h('legend', { text: tr('생년월일', 'Date of birth') }),
+          h('div', { class: 'ymd' },
+            h('div', {}, h('label', { for: 'f-y', text: tr('년', 'Year') }), y),
+            h('div', {}, h('label', { for: 'f-m', text: tr('월', 'Month') }), m),
+            h('div', {}, h('label', { for: 'f-d', text: tr('일', 'Day') }), d)),
+          leapRow),
+        h('div', { class: 'f' }, h('label', { class: 'l', for: 'f-t', text: tr('태어난 시간', 'Time of birth') }), t,
+          h('label', { class: 'check', for: 'f-unknown' }, unknown, tr('태어난 시간을 몰라요', 'I do not know the time of birth'))),
+        err,
+        h('div', { class: 'f' }, h('button', { type: 'submit', class: 'btn', text: first ? tr('시작하기', 'Start') : tr('저장', 'Save') }),
+          p ? h('button', { type: 'button', class: 'btn danger', onclick: function () {
+            if (!window.confirm(tr('"' + p.name + '"을(를) 지울까요?', 'Delete "' + p.name + '"?'))) return;
+            people = people.filter(function (x) { return x.id !== p.id; });
+            if (curId === p.id) curId = people[0] ? people[0].id : null;
+            state.match = { a: null, b: null };
+            if (people.length) savePeople(); else { store(K_PEOPLE, null); store(K_CUR, null); state.tab = 'today'; }
+            state.view = null; render(true);
+          }, text: tr('이 사람 지우기', 'Delete this person') }) : null)),
+      h('p', { class: 'small', text: tr('넣은 생일은 이 기기에만 저장됩니다. 서버로 보내지 않고, 가입도 없습니다. 풀이는 재미와 참고를 위한 것입니다.', 'The birthday is saved on this device only. Nothing is sent to a server and there is no sign-up. Readings are for fun and reference.') }),
+    ];
+  }
+
+  // ----- 안내 화면 -----
+  function page(title, body) {
+    return [h('div', { class: 'top' }, h('h1', { text: title }), h('button', { type: 'button', class: 'back', onclick: function () { state.view = null; render(true); }, text: tr('닫기', 'Close') })), h('div', { class: 'card prose' }, body)];
+  }
+  function ul(items) { return h('ul', {}, items.map(function (t) { return h('li', { text: t }); })); }
+  function installView() {
+    return page(tr('홈 화면에 설치하는 법', 'How to install'), [
+      h('p', { text: tr('설치하면 앱처럼 홈 화면에서 바로 열고, 인터넷이 없어도 쓸 수 있습니다.', 'Once installed it opens from your home screen like an app and works without the internet.') }),
+      h('h2', { text: tr('아이폰 (Safari)', 'iPhone (Safari)') }),
+      h('ol', {}, [tr('아래쪽의 공유 버튼(네모에서 화살표가 나오는 모양)을 누릅니다.', 'Tap the Share button (a square with an arrow).'), tr('"홈 화면에 추가"를 누릅니다.', 'Tap "Add to Home Screen".'), tr('"추가"를 누릅니다.', 'Tap "Add".')].map(function (t) { return h('li', { text: t }); })),
+      h('h2', { text: tr('안드로이드 (Chrome)', 'Android (Chrome)') }),
+      h('ol', {}, [tr('오른쪽 위의 점 세 개 메뉴를 누릅니다.', 'Tap the three-dot menu at the top right.'), tr('"홈 화면에 추가" 또는 "앱 설치"를 누릅니다.', 'Tap "Add to Home screen" or "Install app".')].map(function (t) { return h('li', { text: t }); })),
+      h('h2', { text: tr('알아 둘 점', 'Good to know') }),
+      ul([tr('저장한 생일은 설치한 그 기기, 그 브라우저에만 있습니다. 다른 기기로 옮겨지지 않습니다.', 'Saved birthdays live only on that device and browser. They do not move to other devices.'),
+        tr('아이폰에서는 오래 열지 않으면 저장한 내용이 지워질 수 있습니다.', 'On iPhone, saved data may be removed if the app is not opened for a long time.'),
+        tr('메뉴 이름은 휴대폰과 브라우저 판에 따라 조금 다를 수 있습니다.', 'Menu names can differ slightly by phone and browser version.')]),
+    ]);
+  }
+  function aboutView() {
+    return page(tr('안내와 계산 방식', 'About'), [
+      h('h2', { style: 'margin-top:0', text: tr('재미와 참고를 위한 풀이입니다', 'Readings are for fun and reference') }),
+      h('p', { text: tr('이 앱의 풀이는 미리 써 둔 글을 사주에 맞춰 골라 보여 주는 것입니다. 사람이 직접 봐 주는 상담이 아니며, 앞날을 맞히지 않습니다. 건강, 돈, 법률, 진로 같은 중요한 결정의 근거로 삼지 마세요.', 'The readings are pre-written texts chosen to match the chart. They are not a personal consultation and do not predict the future. Please do not base important decisions about health, money, law or career on them.') }),
+      h('h2', { text: tr('개인 정보', 'Privacy') }),
+      ul([tr('계산은 모두 이 기기 안에서 합니다. 생일과 이름은 서버로 보내지 않습니다.', 'All calculation happens on this device. Birthdays and names are not sent to any server.'),
+        tr('저장한 사람은 이 기기의 브라우저 저장 공간에만 있습니다. "사람들" 탭에서 한 명씩 또는 모두 지울 수 있습니다.', 'Saved people are kept only in this browser\'s storage. You can delete one or all of them in the People tab.'),
+        tr('가입, 광고, 방문 기록 수집이 없습니다.', 'There is no sign-up, advertising or tracking.'),
+        tr('"이미지로 저장"한 그림에는 생년월일이 들어가지 않습니다. 다만 여덟 글자로 태어난 때를 어느 정도 짐작할 수 있습니다.', 'A saved image does not include the date of birth. The eight letters can still hint at roughly when someone was born.')]),
+      h('h2', { text: tr('계산 방식', 'How it is calculated') }),
+      ul([tr('해는 입춘에, 달은 절기에 바뀝니다. 날은 자정에 바뀝니다.', 'The year changes at Ipchun and the month at a solar term. The day changes at midnight.'),
+        tr('밤 11시대에 태어나면 일주는 그날 것을 쓰고 시주는 자시로 봅니다.', 'For births between 11 p.m. and midnight the day pillar stays that day and the hour counts as Ja.'),
+        tr('넣은 시간을 한국 시간으로 보고, 지역에 따른 시간 보정은 하지 않습니다. 절기 시각의 오차는 15분쯤입니다.', 'Times are read as Korea Standard Time with no local correction. Solar-term times are accurate to about 15 minutes.'),
+        tr('오행은 여덟 글자를 하나씩 셉니다 (지장간은 세지 않습니다).', 'Elements are counted once per letter (hidden stems are not counted).'),
+        tr('오늘의 운세는 이 기기의 날짜를 씁니다. 내 일간과 그날 천간의 오행 관계 다섯 가지로 글을 고릅니다.', 'The daily reading uses this device\'s date and is chosen from five relations between your day master and the day\'s stem.'),
+        tr('사주는 유파에 따라 계산이 조금씩 다릅니다.', 'Schools of Saju differ slightly in how they calculate.')]),
+      h('p', { class: 'small', text: tr('여덟 글자 · Eight Letters. 풀이 글과 계산은 여덟 글자 웹사이트와 같습니다.', 'Eight Letters. Texts and calculation are shared with the Eight Letters website.') }),
+    ]);
+  }
+
+  // ---------- 아래에서 올라오는 창 ----------
+  var lastFocus = null;
+  function openSheet(title, body) {
+    lastFocus = doc.activeElement;
+    clear(sheet);
+    var box = h('div', { class: 'box', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, h('h2', { text: title }), body);
+    sheet.appendChild(box); sheet.hidden = false; box.focus();
+  }
+  function closeSheet() { sheet.hidden = true; clear(sheet); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  sheet.addEventListener('click', function (ev) { if (ev.target === sheet) closeSheet(); });
+  doc.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !sheet.hidden) closeSheet(); });
+
+  // ---------- 이미지로 저장 ----------
+  function drawCard(p, r, withName) {
+    var W = 1080, H = 1350, c = doc.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), e = S.STEM_ELEMENT[r.dayMaster], col = EL_COLOR[e], dm = T.dayMasters[lang()][r.dayMaster];
+    var sans = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, col[1]); g.addColorStop(0.62, '#fafafa');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    function rr(px, py, w, hh, rad, fill) { x.beginPath(); x.moveTo(px + rad, py); x.arcTo(px + w, py, px + w, py + hh, rad); x.arcTo(px + w, py + hh, px, py + hh, rad); x.arcTo(px, py + hh, px, py, rad); x.arcTo(px, py, px + w, py, rad); x.closePath(); x.fillStyle = fill; x.fill(); }
+    function pill(text, cx, cy, font, bg, fg, padX, hh) { x.font = font; var w = x.measureText(text).width + padX * 2; rr(cx - w / 2, cy - hh / 2, w, hh, hh / 2, bg); x.fillStyle = fg; x.fillText(text, cx, cy + 2); return w; }
+    var top = 110;
+    if (withName) { x.font = '700 44px ' + sans; x.fillStyle = '#5f6471'; x.fillText(p.name, W / 2, top); }
+    x.font = '800 300px ' + sans; x.fillStyle = col[0]; x.fillText(S.STEMS[r.dayMaster], W / 2, top + 210);
+    pill(tr('일간 · ', 'Day master · ') + stemLabel(r.dayMaster), W / 2, top + 420, '800 38px ' + sans, '#fff', col[0], 34, 70);
+    // 제목 (길면 두 줄)
+    x.font = '800 64px ' + sans; x.fillStyle = '#17181c';
+    var words = dm.title.split(' '), l1 = dm.title, l2 = '';
+    if (x.measureText(dm.title).width > W - 160) { var cut = Math.ceil(words.length / 2); l1 = words.slice(0, cut).join(' '); l2 = words.slice(cut).join(' '); }
+    x.fillText(l1, W / 2, top + 530); if (l2) x.fillText(l2, W / 2, top + 610);
+    var cy = top + (l2 ? 710 : 640);
+    // 강점 세 가지
+    x.font = '700 36px ' + sans;
+    var ws = dm.strengths.map(function (s) { return x.measureText(s).width + 56; }), total = ws.reduce(function (a, b) { return a + b; }, 0) + 20 * (ws.length - 1), sx = (W - total) / 2;
+    dm.strengths.forEach(function (s, i) { rr(sx, cy - 32, ws[i], 64, 32, '#fff'); x.fillStyle = '#17181c'; x.fillText(s, sx + ws[i] / 2, cy + 2); sx += ws[i] + 20; });
+    // 네 기둥
+    var bw = 190, gap = 28, px = (W - (bw * 4 + gap * 3)) / 2, py = cy + 90;
+    rr(px - 36, py - 30, bw * 4 + gap * 3 + 72, 400, 40, '#fff');
+    ['hour', 'day', 'month', 'year'].forEach(function (k, i) {
+      var pl = r.pillars[k], bx = px + i * (bw + gap);
+      x.font = '700 30px ' + sans; x.fillStyle = '#5f6471'; x.fillText(N().pillars[k] + (k === 'day' ? tr(' · 나', ' · me') : ''), bx + bw / 2, py + 10);
+      [pl ? [S.STEMS[pl.s], S.STEM_ELEMENT[pl.s]] : null, pl ? [S.BRANCHES[pl.b], S.BRANCH_ELEMENT[pl.b]] : null].forEach(function (ch, j) {
+        var by = py + 50 + j * 150;
+        rr(bx + 15, by, bw - 30, 136, 28, ch ? EL_COLOR[ch[1]][1] : '#eff0f4');
+        x.font = '800 92px ' + sans; x.fillStyle = ch ? EL_COLOR[ch[1]][0] : '#5f6471'; x.fillText(ch ? ch[0] : '?', bx + bw / 2, by + 72);
+      });
+    });
+    x.font = '700 34px ' + sans; x.fillStyle = '#5f6471';
+    x.fillText(tr('여덟 글자 · Eight Letters', 'Eight Letters · 여덟 글자'), W / 2, H - 110);
+    x.font = '500 28px ' + sans; x.fillText(tr('재미와 참고를 위한 풀이입니다', 'For fun and reference'), W / 2, H - 62);
+    return c;
+  }
+  function imageSheet(p, r) {
+    var withName = false, img = h('img', { alt: tr('사주 카드 미리보기', 'Chart card preview') }), canvas;
+    function redraw() { canvas = drawCard(p, r, withName); img.src = canvas.toDataURL('image/png'); }
+    function blob(cb) { canvas.toBlob(function (b) { cb(b); }, 'image/png'); }
+    function save() {
+      blob(function (b) {
+        var url = URL.createObjectURL(b), a = h('a', { href: url, download: 'eight-letters.png' });
+        doc.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      });
+    }
+    function share() {
+      blob(function (b) {
+        var file = new File([b], 'eight-letters.png', { type: 'image/png' });
+        navigator.share({ files: [file], title: tr('여덟 글자', 'Eight Letters') }).catch(function () { /* 취소하면 아무것도 하지 않는다 */ });
+      });
+    }
+    var canShare = false;
+    try { canShare = !!(navigator.canShare && window.File && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })); } catch (e) { canShare = false; }
+    var nameBox = h('input', { type: 'checkbox', id: 'img-name', onchange: function () { withName = nameBox.checked; redraw(); } });
+    redraw();
+    openSheet(tr('이미지로 저장', 'Save as image'), [
+      img,
+      h('label', { class: 'check', for: 'img-name', style: 'margin:0 0 10px' }, nameBox, tr('이름 넣기 (' + p.name + ')', 'Include the name (' + p.name + ')')),
+      h('p', { class: 'small', style: 'margin:0 0 12px', text: tr('그림에 생년월일은 들어가지 않습니다. 다만 여덟 글자로 태어난 때를 어느 정도 짐작할 수 있으니, 다른 사람의 사주는 그 사람에게 물어보고 공유해 주세요.', 'The image does not include the date of birth. The eight letters can still hint at when someone was born, so ask before sharing another person\'s chart.') }),
+      h('button', { type: 'button', class: 'btn', onclick: save, text: tr('기기에 저장', 'Save to device') }),
+      canShare ? h('button', { type: 'button', class: 'btn ghost', onclick: share, text: tr('공유', 'Share') }) : null,
+      h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet, text: tr('닫기', 'Close') }),
+    ]);
+  }
+
+  // ---------- 시작 ----------
+  render();
+  // 자정을 넘기거나 다시 돌아왔을 때 오늘 화면을 새로 그린다.
+  var shownDay = new Date().toDateString();
+  doc.addEventListener('visibilitychange', function () {
+    if (doc.hidden) return;
+    var d = new Date().toDateString();
+    if (d !== shownDay && sheet.hidden && !state.view) { shownDay = d; render(); }
+  });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* 설치가 안 되어도 앱은 그대로 동작한다 */ }); });
+  }
+})();
