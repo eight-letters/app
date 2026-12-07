@@ -51,7 +51,8 @@
   function pillarNameKo(p) { return lang() === 'en' ? N().stems[p.s] + '-' + N().branches[p.b].toLowerCase() : N().stems[p.s] + N().branches[p.b]; }
 
   // ---------- 상태 ----------
-  var state = { tab: 'today', view: null, editId: null, open: null, match: { a: null, b: null } };
+  var state = { tab: 'today', view: null, editId: null, open: null, cal: null, match: { a: null, b: null } };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var people = loadPeople();
   var curId = store(K_CUR);
   if (!find(curId)) curId = people[0] ? people[0].id : null;
@@ -82,9 +83,9 @@
 
   // ---------- 그리기 ----------
   var scr = $('scr'), tabs = $('tabs'), sheet = $('sheet');
-  var TABS = [['today', '日', '오늘', 'Today'], ['chart', '八', '사주', 'Chart'], ['match', '合', '궁합', 'Match'], ['people', '人', '사람들', 'People']];
+  var TABS = [['today', '日', '오늘', 'Today'], ['cal', '曆', '달력', 'Calendar'], ['chart', '八', '사주', 'Chart'], ['match', '合', '궁합', 'Match'], ['people', '人', '사람들', 'People']];
 
-  function go(tab) { state.tab = tab; state.view = null; state.open = null; render(true); }
+  function go(tab) { state.tab = tab; state.view = null; state.open = null; state.cal = null; render(true); }
   function render(toTop) {
     doc.title = tr('여덟 글자', 'Eight Letters');
     clear(scr);
@@ -94,7 +95,7 @@
     else if (state.view === 'form') add(scr, formView(find(state.editId), false));
     else if (state.view === 'about') add(scr, aboutView());
     else if (state.view === 'install') add(scr, installView());
-    else add(scr, { today: todayView, chart: chartView, match: matchView, people: peopleView }[state.tab]());
+    else add(scr, { today: todayView, cal: calView, chart: chartView, match: matchView, people: peopleView }[state.tab]());
     clear(tabs);
     add(tabs, TABS.map(function (t) {
       return h('button', { type: 'button', 'aria-current': state.tab === t[0] ? 'page' : null, onclick: function () { go(t[0]); } },
@@ -120,6 +121,57 @@
       })),
       h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet, text: tr('닫기', 'Close') }),
     ]);
+  }
+
+  // ----- 달력 -----
+  // 달마다 날짜와 그날의 일진을 보여 주고, 누른 날의 운세를 아래에 보여 준다. 일진은 그날 낮 12시로 구한다.
+  // 좋은 날과 나쁜 날을 가르지 않는다. 색은 그날 천간의 오행일 뿐이다.
+  function calView() {
+    var p = cur(), r = calc(p), t = new Date(), c = state.cal;
+    if (!c) c = state.cal = { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+    var isNow = c.y === t.getFullYear() && c.m === t.getMonth() + 1;
+    var days = new Date(c.y, c.m, 0).getDate(), lead = new Date(c.y, c.m - 1, 1).getDay();
+    function move(n) {
+      var y = c.y, m = c.m + n;
+      if (m < 1) { m = 12; y--; } else if (m > 12) { m = 1; y++; }
+      if (y < S.MIN_YEAR || y > S.MAX_YEAR) return;
+      state.cal = { y: y, m: m, d: y === t.getFullYear() && m === t.getMonth() + 1 ? t.getDate() : null }; render();
+    }
+    var cells = [], i;
+    for (i = 0; i < lead; i++) cells.push(h('span', { 'aria-hidden': 'true' }));
+    for (i = 1; i <= days; i++) (function (day) {
+      var at = F.at(S, new Date(c.y, c.m - 1, day, 12, 0));
+      if (!at) { cells.push(h('span', { class: 'off', text: String(day) })); return; }
+      var e = S.STEM_ELEMENT[at.day.s];
+      cells.push(h('button', { type: 'button', class: EL[e] + (isNow && day === t.getDate() ? ' now' : ''), 'aria-pressed': c.d === day ? 'true' : 'false',
+        'aria-label': tr(c.m + '월 ' + day + '일 ', MONTHS[c.m - 1] + ' ' + day + ' ') + pillarNameKo(at.day) + (isNow && day === t.getDate() ? tr(' (오늘)', ' (today)') : ''),
+        onclick: function () { state.cal.d = day; render(); } },
+        h('span', { text: String(day) }), h('i', { lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[at.day.s] + S.BRANCHES[at.day.b] })));
+    })(i);
+    var detail;
+    if (c.d) {
+      var at = F.at(S, new Date(c.y, c.m - 1, c.d, 12, 0)), d = F.daily(S, r.dayMaster, at, lang());
+      var today = isNow && c.d === t.getDate();
+      // 운세 글의 첫 줄은 "오늘은 …"으로 시작하므로, 다른 날에는 "이날은 …"으로 바꾼다
+      var mood = today ? d.mood : d.mood.replace(/^오늘은/, '이날은').replace(/^Today is/, 'This is');
+      detail = h('div', { class: 'card ' + EL[d.element] },
+        h('span', { class: 'badge', text: dateLabel(at) + ' · ' + S.STEMS[d.pillar.s] + S.BRANCHES[d.pillar.b] + ' ' + pillarNameKo(d.pillar) + tr('일', ' day') + (today ? tr(' · 오늘', ' · today') : '') }),
+        h('h3', { text: d.title }), h('p', { text: mood + ' ' + d.body }));
+    } else detail = h('div', { class: 'card' }, h('p', { style: 'margin:0', text: tr('날짜를 누르면 그날의 운세가 나옵니다.', 'Tap a date to read that day.') }));
+    return [
+      h('div', { class: 'top' }, h('h1', { text: tr('달력', 'Calendar') }), whoButton(r)),
+      h('div', { class: 'card cal' },
+        h('div', { class: 'calnav' },
+          h('button', { type: 'button', 'aria-label': tr('앞 달', 'Previous month'), onclick: function () { move(-1); }, text: '‹' }),
+          h('b', { 'aria-live': 'polite', text: tr(c.y + '년 ' + c.m + '월', MONTHS[c.m - 1] + ' ' + c.y) }),
+          h('button', { type: 'button', 'aria-label': tr('다음 달', 'Next month'), onclick: function () { move(1); }, text: '›' })),
+        h('div', { class: 'calgrid head', 'aria-hidden': 'true' }, (lang() === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['일', '월', '화', '수', '목', '금', '토']).map(function (w) { return h('span', { text: w }); })),
+        h('div', { class: 'calgrid' }, cells),
+        h('div', { class: 'callegend' }, [0, 1, 2, 3, 4].map(function (e) { return h('span', { class: EL[e], text: N().elementHan[e] + ' ' + N().elementSound[e] }); })),
+        isNow ? null : h('button', { type: 'button', class: 'btn ghost', style: 'margin-top:10px', onclick: function () { state.cal = null; render(); }, text: tr('이번 달로', 'Back to this month') })),
+      detail,
+      h('p', { class: 'small', text: tr('글자 색은 그날 천간의 오행입니다. 좋은 날과 나쁜 날을 가르는 달력이 아니라, 그날의 분위기를 미리 보는 참고용입니다.', 'Colours show the element of each day\'s stem. This calendar does not mark good or bad days. It is a preview of each day\'s mood, for reference.') }),
+    ];
   }
 
   // ----- 오늘 -----

@@ -15,7 +15,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;background:var(--bg);position:relative}
 .scr{padding:14px 16px calc(var(--tabh) + 24px + env(safe-area-inset-bottom));outline:0}
-.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--rule);padding:6px 6px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--rule);padding:6px 6px calc(8px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:0;background:none;padding:4px 0;font-size:11.5px;font-weight:700;color:var(--muted);border-radius:12px}
 .tabs button i{display:block;font-style:normal;font-family:var(--han);font-size:19px;line-height:1.25}
 .tabs button[aria-current="page"]{color:var(--accent)}
@@ -128,3 +128,19 @@ fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}
 .fit dt{font-weight:800;font-size:13px;margin-top:10px}
 .fit dt:first-child{margin-top:0}
 .fit dd{margin:3px 0 0;font-size:14.5px;line-height:1.6}
+
+/* 달력 */
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calnav b{font-size:17px}
+.calnav button{width:44px;height:44px;border:1px solid var(--rule);border-radius:12px;background:none;font-size:22px;line-height:1;color:inherit}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calgrid.head{margin-bottom:4px}
+.calgrid.head span{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+.calgrid button,.calgrid .off{min-height:50px;padding:5px 0 4px;border:1px solid transparent;border-radius:12px;background:var(--s);color:inherit;text-align:center;font-size:13px;font-weight:700}
+.calgrid .off{background:none;color:var(--muted)}
+.calgrid button span{display:block;line-height:1.2}
+.calgrid button i{display:block;font-style:normal;font-family:var(--han);font-size:12.5px;line-height:1.3;color:var(--e);font-weight:700}
+.calgrid button.now{border-color:var(--e);border-style:dashed}
+.calgrid button[aria-pressed="true"]{border:2px solid var(--e);padding:4px 0 3px}
+.callegend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.callegend span{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--s);color:var(--e)}
