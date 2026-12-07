@@ -63,6 +63,7 @@
       id: String(p.id || ''), name: String(p.name || '').slice(0, 20),
       calendar: p.calendar === 'lunar' ? 'lunar' : 'solar', year: +p.year, month: +p.month, day: +p.day,
       leap: !!p.leap, unknownTime: !!p.unknownTime, hour: +p.hour || 0, minute: +p.minute || 0,
+      gender: p.gender === 'm' || p.gender === 'f' ? p.gender : null, // 대운 칸에서 고른 성별. 고르지 않았으면 null
     };
     return o.id && o.name ? o : null;
   }
@@ -121,6 +122,47 @@
       })),
       h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet, text: tr('닫기', 'Close') }),
     ]);
+  }
+
+  // ----- 대운 -----
+  // 대운: 10년마다 바뀌는 흐름. 방향을 정하려면 성별이 필요해서 이 칸에서만 묻는다. getG, setG 로 읽고 적는다.
+  function luckCard(r, getG, setG) {
+    var box = h('div', { class: 'card luck' }), sel = null;
+    function draw() {
+      var lt = T.luckTexts[lang()], L = S.luckCycles(r, getG());
+      clear(box);
+      if (!L) {
+        add(box, [
+          h('span', { class: 'badge', text: tr('대운 · 10년의 흐름', 'Daeun · ten-year cycles') }),
+          h('p', { text: lt.ask }),
+          h('div', { class: 'luckask' }, [['m', tr('남성', 'Male')], ['f', tr('여성', 'Female')]].map(function (x) {
+            return h('button', { type: 'button', onclick: function () { setG(x[0]); sel = null; draw(); }, text: x[1] });
+          })),
+          h('p', { class: 'small', text: tr('고른 내용은 이 기기 밖으로 나가지 않습니다.', 'Your choice never leaves this device.') }),
+        ]);
+        return;
+      }
+      var nowI = S.luckIndexAt(r, L, Date.now());
+      if (sel === null) sel = nowI < 0 ? 0 : nowI;
+      var c = L.cycles[sel], e = S.STEM_ELEMENT[c.s], rel = lt.relation[S.relation(S.STEM_ELEMENT[r.dayMaster], e)];
+      add(box, [
+        h('span', { class: 'badge', text: tr('대운 · 10년의 흐름', 'Daeun · ten-year cycles') + ' · ' + (L.forward ? tr('순행', 'forward') : tr('역행', 'backward')) }),
+        h('div', { class: 'luckrow' }, L.cycles.map(function (x, i) {
+          var age = Math.round(x.fromAge);
+          return h('button', { type: 'button', class: EL[S.STEM_ELEMENT[x.s]] + (i === nowI ? ' now' : ''), 'aria-pressed': i === sel ? 'true' : 'false',
+            'aria-label': tr(age + '세부터 ', 'From age ' + age + ' ') + pillarNameKo(x) + (i === nowI ? tr(' (지금)', ' (now)') : ''),
+            onclick: function () { sel = i; draw(); } },
+            h('small', { text: tr(age + '세~', 'Age ' + age) }), h('i', { lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[x.s] + S.BRANCHES[x.b] }), h('small', { text: String(x.fromYear) }));
+        })),
+        h('div', { class: 'luckday ' + EL[e], 'aria-live': 'polite' },
+          h('span', { class: 'badge ' + EL[e], text: c.fromYear + '~' + c.toYear + ' · ' + S.STEMS[c.s] + S.BRANCHES[c.b] + ' ' + pillarNameKo(c) + tr(' 대운', ' cycle') + (sel === nowI ? tr(' · 지금', ' · now') : '') }),
+          h('h3', { text: rel.title }), h('p', { text: rel.body })),
+        h('p', { class: 'small', text: lt.note + (L.approx ? ' ' + lt.approx : '') }),
+        h('button', { type: 'button', class: 'linkbtn', onclick: function () { setG(null); sel = null; draw(); }, text: tr('성별 다시 고르기', 'Choose gender again') }),
+      ]);
+    }
+    draw();
+    return box;
   }
 
   // ----- 달력 -----
@@ -281,6 +323,7 @@
         h('div', { class: 'chips' }, dm.strengths.map(function (s) { return h('span', { text: s }); }))),
       h('div', { class: 'card' }, h('p', { text: dm.body }), h('p', { class: 'tip', text: dm.tip })),
       pillarsCard(r), notesFor(r), elementsCard(r),
+      luckCard(r, function () { return p.gender; }, function (g) { p.gender = g; savePeople(); }),
       h('button', { type: 'button', class: 'btn', onclick: function () { imageSheet(p, r); }, text: tr('이미지로 저장', 'Save as image') }),
       h('p', { class: 'small', text: tr('일간은 태어난 날의 위 글자로, 사주에서 "나"를 나타냅니다. 풀이는 재미와 참고를 위한 것입니다.', 'The day master is the upper letter of your day of birth and stands for "you". Readings are for fun and reference.') }),
     ];
