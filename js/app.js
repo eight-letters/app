@@ -395,7 +395,7 @@
       sec(mm.heads.last, [fn(rel.last)]));
     return [
       h('div', { class: 'top' }, h('h1', { text: tr('궁합', 'Match') })),
-      h('form', { class: 'card', onsubmit: function (ev) { ev.preventDefault(); } }, h('div', { class: 'row2' }, sel('a', tr('첫째 사람', 'First person')), sel('b', tr('둘째 사람', 'Second person')))),
+      h('form', { class: 'card', onsubmit: function (ev) { ev.preventDefault(); } }, h('div', { class: 'row2' }, sel('a', tr('본인', 'First person')), sel('b', tr('상대방', 'Second person')))),
       h('div', { class: 'card' },
         h('div', { class: 'pair' }, who(a, ra, ea), h('span', { class: 'x', 'aria-hidden': 'true', text: '×' }), who(b, rb, eb)),
         h('h3', { style: 'margin-top:14px;text-align:center', text: fillNames(mt[key].title, a.name, b.name) }),
