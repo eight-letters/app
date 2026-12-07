@@ -268,3 +268,10 @@ body{background:#e9e2d5;color:var(--ink)}
 .sheet .box{background:var(--bg)}
 .sheet h2{font-family:var(--serif);color:var(--deep)}
 @media (min-width:520px){.app{box-shadow:0 0 0 1px var(--rule)}}
+
+/* 궁합의 긴 풀이 */
+.more-read{margin:18px 0 0}
+.more-read h4{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--rule);font-family:var(--serif,inherit);font-size:16px;font-weight:700;color:var(--ink)}
+.more-read h4:first-child{margin-top:0}
+.more-read p{margin:0 0 8px;font-size:14.5px;line-height:1.7}
+.more-read p b{font-weight:800;color:var(--gold-ink)}

@@ -370,6 +370,29 @@
       var dm = T.dayMasters[lang()][r.dayMaster];
       return h('div', { class: 'card ' + EL[e] }, h('span', { class: 'badge', text: p.name + ' · ' + stemLabel(r.dayMaster) }), h('h3', { text: dm.title }), h('p', { text: dm.body }));
     }
+    // 긴 풀이 (사이트의 궁합과 같은 글): 관계 속의 모습, 말, 다툼, 함께 할 일, 오래 가려면, 음양, 오행, 일지, 띠, 한마디
+    var mm = T.matchMore[lang()], rel = mm.rel[key], da = ra.pillars.day, db = rb.pillars.day;
+    function fn(s, swap) { return swap ? fillNames(s, b.name, a.name) : fillNames(s, a.name, b.name); }
+    var fills = [];
+    for (var e = 0; e < 5; e++) {
+      if (ra.elements[e] >= 2 && rb.elements[e] === 0) fills.push(fn(mm.fill[e], false));
+      if (rb.elements[e] >= 2 && ra.elements[e] === 0) fills.push(fn(mm.fill[e], true));
+    }
+    if (!fills.length) fills = [mm.fillNone];
+    function sec(head, paras) { return [h('h4', { text: head })].concat(paras.map(function (p) { return h('p', { text: p }); })); }
+    var more = h('div', { class: 'more-read' },
+      h('h4', { text: mm.heads.love }),
+      h('p', {}, h('b', { text: a.name + ' · ' + stemLabel(da.s) + ' ' }), mm.love[da.s]),
+      h('p', {}, h('b', { text: b.name + ' · ' + stemLabel(db.s) + ' ' }), mm.love[db.s]),
+      sec(mm.heads.talk, [fn(rel.talk)]),
+      sec(mm.heads.clash, [fn(rel.clash)]),
+      sec(mm.heads.together, [fn(rel.together)]),
+      sec(mm.heads.care, [fn(rel.care)]),
+      sec(mm.heads.yy, [da.s % 2 === db.s % 2 ? mm.yy.same : mm.yy.diff]),
+      sec(mm.heads.fill, fills.slice(0, 2)),
+      sec(mm.heads.day + ' · ' + S.BRANCHES[da.b] + ' × ' + S.BRANCHES[db.b], [mm.day.intro + ' ' + mm.day[S.branchRelation(da.b, db.b)]]),
+      sec(mm.heads.year + ' · ' + S.BRANCHES[ra.pillars.year.b] + ' × ' + S.BRANCHES[rb.pillars.year.b], [mm.year.intro + ' ' + mm.year[S.branchRelation(ra.pillars.year.b, rb.pillars.year.b)]]),
+      sec(mm.heads.last, [fn(rel.last)]));
     return [
       h('div', { class: 'top' }, h('h1', { text: tr('궁합', 'Match') })),
       h('form', { class: 'card', onsubmit: function (ev) { ev.preventDefault(); } }, h('div', { class: 'row2' }, sel('a', tr('첫째 사람', 'First person')), sel('b', tr('둘째 사람', 'Second person')))),
@@ -380,7 +403,8 @@
         h('dl', { class: 'fit' },
           h('dt', { text: tr('잘 맞는 점', 'Where you fit') }), h('dd', { text: fillNames(mt[key].good, a.name, b.name) }),
           h('dt', { text: tr('함께 해 보기', 'Try together') }), h('dd', { text: fillNames(mt[key].try, a.name, b.name) })),
-        h('p', { class: 'small', style: 'margin:10px 0 0', text: mt.note })),
+        more,
+        h('p', { class: 'small', style: 'margin:14px 0 0', text: mm.note })),
       person(a, ra, ea), person(b, rb, eb),
       notesFor(ra, a.name), notesFor(rb, b.name),
     ];

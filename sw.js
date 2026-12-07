@@ -2,7 +2,7 @@
    앱 파일을 기기에 담아 두고, 인터넷이 있으면 새 파일을 받아 다음에 열 때 쓴다.
    파일을 고쳐서 내보낼 때는 VERSION 을 올린다.
    화면 글자가 든 글꼴(a.woff2)은 처음부터 담아 두어 오프라인에서도 명조로 보인다. 이름용 b1~b4 는 쓰일 때 담긴다. */
-var VERSION = 'eight-app-v9';
+var VERSION = 'eight-app-v10';
 var FILES = ['./', 'index.html', 'css/app.css', 'css/fonts.css', 'fonts/a.woff2', 'js/saju.js', 'js/texts.js', 'js/fortune.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 
 self.addEventListener('install', function (e) {
