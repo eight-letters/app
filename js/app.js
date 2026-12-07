@@ -51,7 +51,7 @@
   function pillarNameKo(p) { return lang() === 'en' ? N().stems[p.s] + '-' + N().branches[p.b].toLowerCase() : N().stems[p.s] + N().branches[p.b]; }
 
   // ---------- 상태 ----------
-  var state = { tab: 'today', view: null, editId: null, open: null, cal: null, match: { a: null, b: null } };
+  var state = { tab: 'today', view: null, editId: null, open: null, cal: null, find: null, match: { a: null, b: null } };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var people = loadPeople();
   var curId = store(K_CUR);
@@ -137,13 +137,16 @@
       if (y < S.MIN_YEAR || y > S.MAX_YEAR) return;
       state.cal = { y: y, m: m, d: y === t.getFullYear() && m === t.getMonth() + 1 ? t.getDate() : null }; render();
     }
-    var cells = [], i;
+    var cells = [], hits = [], i;
     for (i = 0; i < lead; i++) cells.push(h('span', { 'aria-hidden': 'true' }));
     for (i = 1; i <= days; i++) (function (day) {
       var at = F.at(S, new Date(c.y, c.m - 1, day, 12, 0));
       if (!at) { cells.push(h('span', { class: 'off', text: String(day) })); return; }
       var e = S.STEM_ELEMENT[at.day.s];
-      cells.push(h('button', { type: 'button', class: EL[e] + (isNow && day === t.getDate() ? ' now' : ''), 'aria-pressed': c.d === day ? 'true' : 'false',
+      // 길일 찾기: 고른 일과 어울리는 관계의 날만 또렷하게 둔다
+      var hit = state.find && S.relation(S.STEM_ELEMENT[r.dayMaster], e) === state.find;
+      if (hit) hits.push(day);
+      cells.push(h('button', { type: 'button', class: EL[e] + (isNow && day === t.getDate() ? ' now' : '') + (state.find && !hit ? ' dim' : ''), 'aria-pressed': c.d === day ? 'true' : 'false',
         'aria-label': tr(c.m + '월 ' + day + '일 ', MONTHS[c.m - 1] + ' ' + day + ' ') + pillarNameKo(at.day) + (isNow && day === t.getDate() ? tr(' (오늘)', ' (today)') : ''),
         onclick: function () { state.cal.d = day; render(); } },
         h('span', { text: String(day) }), h('i', { lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[at.day.s] + S.BRANCHES[at.day.b] })));
@@ -165,9 +168,19 @@
           h('button', { type: 'button', 'aria-label': tr('앞 달', 'Previous month'), onclick: function () { move(-1); }, text: '‹' }),
           h('b', { 'aria-live': 'polite', text: tr(c.y + '년 ' + c.m + '월', MONTHS[c.m - 1] + ' ' + c.y) }),
           h('button', { type: 'button', 'aria-label': tr('다음 달', 'Next month'), onclick: function () { move(1); }, text: '›' })),
+        h('div', { class: 'calfind' },
+          h('b', { text: tr('나의 길일 찾기', 'Find my days') }),
+          h('p', { text: tr('하려는 일을 고르면 그 일과 어울리는 날만 또렷하게 보입니다.', 'Pick what you plan to do, and the days that suit it stay bright.') }),
+          h('div', { class: 'calpick' }, F.texts[lang() === 'en' ? 'en' : 'ko'].purposes.map(function (x) {
+            return h('button', { type: 'button', 'aria-pressed': state.find === x.rel ? 'true' : 'false', onclick: function () { state.find = state.find === x.rel ? null : x.rel; render(); }, text: x.label });
+          }))),
         h('div', { class: 'calgrid head', 'aria-hidden': 'true' }, (lang() === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['일', '월', '화', '수', '목', '금', '토']).map(function (w) { return h('span', { text: w }); })),
         h('div', { class: 'calgrid' }, cells),
         h('div', { class: 'callegend' }, [0, 1, 2, 3, 4].map(function (e) { return h('span', { class: EL[e], text: N().elementHan[e] + ' ' + N().elementSound[e] }); })),
+        state.find ? h('div', { class: 'calhits' },
+          h('b', { text: tr('이달의 어울리는 날', 'Days that suit it this month') }),
+          h('div', {}, hits.map(function (day) { return h('button', { type: 'button', onclick: function () { state.cal.d = day; render(); }, text: tr(day + '일', String(day)) }); })),
+          h('p', { text: tr('길일은 "무조건 좋은 날"이 아니라, 내 일간과 그날 천간의 관계가 하려는 일과 어울리는 날이라는 뜻으로 썼습니다. 중요한 날짜는 사정에 맞게 정하세요.', 'A "good day" here does not mean a lucky day. It means the day\'s stem relates to your day master in a way that suits what you plan to do. Choose important dates to fit your circumstances.') })) : null,
         isNow ? null : h('button', { type: 'button', class: 'btn ghost', style: 'margin-top:10px', onclick: function () { state.cal = null; render(); }, text: tr('이번 달로', 'Back to this month') })),
       detail,
       h('p', { class: 'small', text: tr('글자 색은 그날 천간의 오행입니다. 좋은 날과 나쁜 날을 가르는 달력이 아니라, 그날의 분위기를 미리 보는 참고용입니다.', 'Colours show the element of each day\'s stem. This calendar does not mark good or bad days. It is a preview of each day\'s mood, for reference.') }),

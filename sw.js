@@ -1,7 +1,7 @@
 /* 여덟 글자 앱: 오프라인용 서비스 워커.
    앱 파일을 기기에 담아 두고, 인터넷이 있으면 새 파일을 받아 다음에 열 때 쓴다.
    파일을 고쳐서 내보낼 때는 VERSION 을 올린다. */
-var VERSION = 'eight-app-v5';
+var VERSION = 'eight-app-v6';
 var FILES = ['./', 'index.html', 'css/app.css', 'js/saju.js', 'js/texts.js', 'js/fortune.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 
 self.addEventListener('install', function (e) {
