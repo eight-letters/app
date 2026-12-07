@@ -169,3 +169,102 @@ fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}
 .luckday h3{margin-top:8px}
 .luck .linkbtn{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--muted);text-decoration:underline;padding:4px 0;margin-top:6px;cursor:pointer}
 .luck p.small,.luck p.small-note{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.55}
+
+/* ==========================================================================
+   2026-12 정식 디자인 (v2 시안에서 옴): 아이보리 바탕, 짙은 초록, 금색, 명조 제목, 수묵 산
+   위쪽의 처음 디자인 위에 색, 글꼴, 모양만 덮어쓴다. 구조(클래스, 마크업)는 같다.
+   ========================================================================== */
+
+/* ==========================================================================
+   앱 v2 디자인 시안: 아이보리 바탕, 짙은 초록 카드, 금색, 명조 제목, 수묵 산
+   이 파일은 saju-app/design/v2_theme.css 이고, scripts/build-v2.js 가 v1 의 app.css 뒤에 붙여 app/v2/css/app.css 를 만든다.
+   v1 의 구조(클래스, 마크업)는 그대로 두고 색, 글꼴, 모양만 덮어쓴다.
+   ========================================================================== */
+:root{
+  --serif:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang","Songti SC",Georgia,serif;
+  --han:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang","Songti SC",serif;
+  --bg:#f4efe6;--card:#fbf8f2;--ink:#1f2a24;--muted:#7a756b;--accent:#2f4a3c;--rule:#e3dccf;--field:#d8cfbe;--track:#e9e2d3;--soft:#ece5d7;
+  --gold:#d9bd8a;--gold-ink:#9a7b45;--deep:#22392e;--ivory:#f6f0e2;--r:18px;--r2:12px;
+  --mount:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 160'%3E%3Cpath d='M0 160V120Q40 100 70 108Q110 60 150 84Q190 30 235 70Q270 50 300 86Q340 70 400 110V160Z' fill='%238a8474' opacity='.14'/%3E%3Cpath d='M120 160Q170 110 210 124Q250 84 300 118Q340 100 400 132V160Z' fill='%238a8474' opacity='.2'/%3E%3C/svg%3E");
+  --mount-gold:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 160'%3E%3Cpath d='M0 160V120Q40 100 70 108Q110 60 150 84Q190 30 235 70Q270 50 300 86Q340 70 400 110V160Z' fill='%23d9bd8a' opacity='.16'/%3E%3Cpath d='M120 160Q170 110 210 124Q250 84 300 118Q340 100 400 132V160Z' fill='%23d9bd8a' opacity='.2'/%3E%3C/svg%3E");
+}
+.wood{--e:#2f6b4a;--s:#e3ecdf}.fire{--e:#b04a33;--s:#f5e4db}.earth{--e:#94722a;--s:#f1e7cb}.metal{--e:#6b675f;--s:#e9e4da}.water{--e:#2f5a78;--s:#dfe8ec}
+
+body{background:#e9e2d5;color:var(--ink)}
+.app{background:var(--bg) var(--mount) no-repeat right -70px top 46px/330px auto}
+:focus-visible{outline-color:var(--gold-ink)}
+.ver{margin:0;padding:6px 16px 0;font-size:11.5px;font-weight:600;color:var(--muted);text-align:right}
+.ver a{color:inherit;text-decoration:underline}
+
+/* 아래 탭 */
+.tabs{background:var(--card);border-top-color:var(--rule)}
+.tabs button{font-weight:600}
+.tabs button i{font-family:var(--serif);font-weight:700}
+.tabs button[aria-current="page"]{color:var(--deep)}
+.tabs button[aria-current="page"] i{color:var(--gold-ink)}
+
+/* 머리 */
+.top h1{font-family:var(--serif);font-weight:700;letter-spacing:.02em;color:var(--deep)}
+.who{background:var(--card);border-color:var(--rule)}
+.date{font-family:var(--serif);font-weight:500;letter-spacing:.06em;color:var(--gold-ink)}
+
+/* 오늘 카드: 짙은 초록 */
+.hero{margin:0 0 12px;padding:16px 16px 18px;border-radius:var(--r);color:var(--ivory);position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#2f4a3c 0%,#22392e 100%);box-shadow:0 10px 26px rgba(34,57,46,.22)}
+.hero::after{content:"";position:absolute;right:-30px;bottom:0;width:240px;height:96px;background:var(--mount-gold) no-repeat right bottom/contain;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .big b,.hero.center .glyph{color:var(--gold);font-weight:700}
+.hero h2{font-family:var(--serif);font-weight:700;color:var(--ivory);font-size:22px}
+.hero p{color:#e4e6da}
+.hero .date{color:var(--gold)}
+.hero .badge{background:rgba(246,240,226,.14);color:var(--gold)}
+.hero .chips span{background:rgba(246,240,226,.14);color:var(--ivory)}
+.hero .who{background:rgba(246,240,226,.12);border-color:rgba(246,240,226,.25);color:var(--ivory)}
+.hero .top h1{color:var(--ivory)}
+.badge{font-weight:700}
+.chips span{background:var(--soft)}
+
+/* 카드와 작은 타일 */
+.card{background:var(--card) var(--mount) no-repeat right -24px bottom -6px/170px auto;border-color:var(--rule);box-shadow:0 1px 2px rgba(60,50,30,.04),0 6px 18px rgba(60,50,30,.05)}
+.card h3{font-family:var(--serif);font-weight:700;color:var(--deep);font-size:17.5px}
+.card p{color:#55524a}
+.tip{background:#efe8d8;border-left:3px solid var(--gold)}
+.mini button{background:var(--card) var(--mount) no-repeat right -30px bottom -6px/150px auto;border-color:var(--rule);box-shadow:0 1px 2px rgba(60,50,30,.04),0 6px 18px rgba(60,50,30,.05)}
+.mini button[aria-expanded="true"]{border-color:var(--gold-ink)}
+.mini b{font-family:var(--serif);font-weight:700;color:var(--deep);font-size:15.5px}
+.pillar.me{border-color:var(--gold-ink);background:#efe8d8}
+.pillar .ch{font-weight:700}
+.note{background:#f6edd6;border-color:#e3d3a6;color:#5f4a17}
+
+/* 버튼 */
+.btn{background:var(--deep);border-color:var(--deep);color:var(--ivory);font-family:var(--serif);font-weight:700;letter-spacing:.02em}
+.btn.ghost{background:var(--card);color:var(--deep);border-color:var(--field)}
+.btn.danger{background:var(--card);color:#a8402a;border-color:#e5c3b6}
+.back{color:var(--gold-ink)}
+
+/* 목록, 메뉴, 입력 */
+.item .on{color:var(--gold-ink)}
+.item .edit{background:var(--card);border-color:var(--rule)}
+.item .pick:focus-visible{outline-color:var(--gold-ink)}
+.menu .red{color:#a8402a}
+.seg{background:var(--soft)}
+.seg span span{color:inherit}
+.seg input:checked+span{background:var(--deep);color:var(--ivory);box-shadow:none}
+.seg input:focus-visible+span{outline-color:var(--gold-ink)}
+.in{background:var(--card);border-color:var(--field)}
+.in:focus{border-color:var(--gold-ink);outline:0;box-shadow:0 0 0 3px rgba(217,189,138,.4)}
+.check input{accent-color:var(--deep)}
+.err,.card .err{color:#a8402a}
+
+/* 처음 화면 */
+.intro .logo{background:linear-gradient(160deg,#2f4a3c,#22392e);color:var(--gold);font-weight:700;box-shadow:0 8px 20px rgba(34,57,46,.25)}
+.intro h1{font-family:var(--serif);font-weight:700;color:var(--deep)}
+.prose h2{font-family:var(--serif);color:var(--deep)}
+.prose p,.prose li{color:#3d4039}
+.pair .x{font-family:var(--serif);color:var(--gold-ink)}
+
+/* 아래에서 올라오는 창 */
+.sheet{background:rgba(25,32,27,.5)}
+.sheet .box{background:var(--bg)}
+.sheet h2{font-family:var(--serif);color:var(--deep)}
+@media (min-width:520px){.app{box-shadow:0 0 0 1px var(--rule)}}

@@ -5,7 +5,7 @@
   'use strict';
   var S = window.Saju, T = window.SajuTexts, F = window.SajuFortune, doc = document;
   var EL = ['wood', 'fire', 'earth', 'metal', 'water'];
-  var EL_COLOR = [['#1f8f51', '#e3f6eb'], ['#d8432b', '#fde8e4'], ['#9a6c00', '#fbf1d6'], ['#626978', '#eef0f4'], ['#1f66c9', '#e2eefc']];
+  var EL_COLOR = [['#2f6b4a', '#e3ecdf'], ['#b04a33', '#f5e4db'], ['#94722a', '#f1e7cb'], ['#6b675f', '#e9e4da'], ['#2f5a78', '#dfe8ec']];
   var K_PEOPLE = 'eight-app-people', K_CUR = 'eight-app-current', K_LANG = 'eight-lang';
   var SITE = 'https://eight-letters.github.io/eight-letters/';
 
@@ -546,20 +546,20 @@
   function drawCard(p, r, withName) {
     var W = 1080, H = 1350, c = doc.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d'), e = S.STEM_ELEMENT[r.dayMaster], col = EL_COLOR[e], dm = T.dayMasters[lang()][r.dayMaster];
-    var sans = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
-    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, col[1]); g.addColorStop(0.62, '#fafafa');
+    var sans = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif', serif = '"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif';
+    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, col[1]); g.addColorStop(0.62, '#f4efe6');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.textAlign = 'center'; x.textBaseline = 'middle';
     function rr(px, py, w, hh, rad, fill) { x.beginPath(); x.moveTo(px + rad, py); x.arcTo(px + w, py, px + w, py + hh, rad); x.arcTo(px + w, py + hh, px, py + hh, rad); x.arcTo(px, py + hh, px, py, rad); x.arcTo(px, py, px + w, py, rad); x.closePath(); x.fillStyle = fill; x.fill(); }
     function pill(text, cx, cy, font, bg, fg, padX, hh) { x.font = font; var w = x.measureText(text).width + padX * 2; rr(cx - w / 2, cy - hh / 2, w, hh, hh / 2, bg); x.fillStyle = fg; x.fillText(text, cx, cy + 2); return w; }
     var top = 110;
-    if (withName) { x.font = '700 44px ' + sans; x.fillStyle = '#5f6471'; x.fillText(p.name, W / 2, top); }
-    x.font = '800 300px ' + sans; x.fillStyle = col[0]; x.fillText(S.STEMS[r.dayMaster], W / 2, top + 210);
-    pill(tr('일간 · ', 'Day master · ') + stemLabel(r.dayMaster), W / 2, top + 420, '800 38px ' + sans, '#fff', col[0], 34, 70);
+    if (withName) { x.font = '700 44px ' + sans; x.fillStyle = '#7a756b'; x.fillText(p.name, W / 2, top); }
+    x.font = '700 300px ' + serif; x.fillStyle = col[0]; x.fillText(S.STEMS[r.dayMaster], W / 2, top + 210);
+    pill(tr('일간 · ', 'Day master · ') + stemLabel(r.dayMaster), W / 2, top + 420, '800 38px ' + sans, '#fbf8f2', col[0], 34, 70);
     // 제목 (길면 두 줄)
-    var ts = 64; x.font = '800 64px ' + sans; // 긴 제목은 글자를 줄여 한 줄에 맞춘다 (두 줄이 되면 아래 글과 겹친다)
-    while (x.measureText(dm.title).width > W - 160 && ts > 46) { ts -= 2; x.font = '800 ' + ts + 'px ' + sans; }
-    x.fillStyle = '#17181c';
+    var ts = 64; x.font = '700 64px ' + serif; // 긴 제목은 글자를 줄여 한 줄에 맞춘다 (두 줄이 되면 아래 글과 겹친다)
+    while (x.measureText(dm.title).width > W - 160 && ts > 46) { ts -= 2; x.font = '700 ' + ts + 'px ' + serif; }
+    x.fillStyle = '#1f2a24';
     var words = dm.title.split(' '), l1 = dm.title, l2 = '';
     if (x.measureText(dm.title).width > W - 160) { var cut = Math.ceil(words.length / 2); l1 = words.slice(0, cut).join(' '); l2 = words.slice(cut).join(' '); }
     x.fillText(l1, W / 2, top + 530); if (l2) x.fillText(l2, W / 2, top + 610);
@@ -567,20 +567,20 @@
     // 강점 세 가지
     x.font = '700 36px ' + sans;
     var ws = dm.strengths.map(function (s) { return x.measureText(s).width + 56; }), total = ws.reduce(function (a, b) { return a + b; }, 0) + 20 * (ws.length - 1), sx = (W - total) / 2;
-    dm.strengths.forEach(function (s, i) { rr(sx, cy - 32, ws[i], 64, 32, '#fff'); x.fillStyle = '#17181c'; x.fillText(s, sx + ws[i] / 2, cy + 2); sx += ws[i] + 20; });
+    dm.strengths.forEach(function (s, i) { rr(sx, cy - 32, ws[i], 64, 32, '#fbf8f2'); x.fillStyle = '#1f2a24'; x.fillText(s, sx + ws[i] / 2, cy + 2); sx += ws[i] + 20; });
     // 네 기둥
     var bw = 190, gap = 28, px = (W - (bw * 4 + gap * 3)) / 2, py = cy + 90;
-    rr(px - 36, py - 30, bw * 4 + gap * 3 + 72, 400, 40, '#fff');
+    rr(px - 36, py - 30, bw * 4 + gap * 3 + 72, 400, 40, '#fbf8f2');
     ['hour', 'day', 'month', 'year'].forEach(function (k, i) {
       var pl = r.pillars[k], bx = px + i * (bw + gap);
-      x.font = '700 30px ' + sans; x.fillStyle = '#5f6471'; x.fillText(N().pillars[k] + (k === 'day' ? tr(' · 나', ' · me') : ''), bx + bw / 2, py + 10);
+      x.font = '700 30px ' + sans; x.fillStyle = '#7a756b'; x.fillText(N().pillars[k] + (k === 'day' ? tr(' · 나', ' · me') : ''), bx + bw / 2, py + 10);
       [pl ? [S.STEMS[pl.s], S.STEM_ELEMENT[pl.s]] : null, pl ? [S.BRANCHES[pl.b], S.BRANCH_ELEMENT[pl.b]] : null].forEach(function (ch, j) {
         var by = py + 50 + j * 150;
-        rr(bx + 15, by, bw - 30, 136, 28, ch ? EL_COLOR[ch[1]][1] : '#eff0f4');
-        x.font = '800 92px ' + sans; x.fillStyle = ch ? EL_COLOR[ch[1]][0] : '#5f6471'; x.fillText(ch ? ch[0] : '?', bx + bw / 2, by + 72);
+        rr(bx + 15, by, bw - 30, 136, 28, ch ? EL_COLOR[ch[1]][1] : '#e9e2d3');
+        x.font = '700 92px ' + serif; x.fillStyle = ch ? EL_COLOR[ch[1]][0] : '#7a756b'; x.fillText(ch ? ch[0] : '?', bx + bw / 2, by + 72);
       });
     });
-    x.font = '700 34px ' + sans; x.fillStyle = '#5f6471';
+    x.font = '700 34px ' + sans; x.fillStyle = '#7a756b';
     x.fillText(tr('여덟 글자 · Eight Letters', 'Eight Letters · 여덟 글자'), W / 2, H - 110);
     x.font = '500 28px ' + sans; x.fillText(tr('재미와 참고를 위한 풀이입니다', 'For fun and reference'), W / 2, H - 62);
     return c;
