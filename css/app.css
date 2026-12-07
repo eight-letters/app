@@ -122,3 +122,9 @@ fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}
 .sheet img{display:block;width:100%;max-width:300px;margin:0 auto 12px;border-radius:16px;border:1px solid var(--rule)}
 @media (min-width:520px){body{padding:0}.app{box-shadow:0 0 0 1px var(--rule)}}
 @media (prefers-reduced-motion:no-preference){.sheet .box{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+
+/* 궁합 풀이의 덧글 (잘 맞는 점, 함께 해 보기) */
+.fit{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:rgba(127,127,127,.08)}
+.fit dt{font-weight:800;font-size:13px;margin-top:10px}
+.fit dt:first-child{margin-top:0}
+.fit dd{margin:3px 0 0;font-size:14.5px;line-height:1.6}

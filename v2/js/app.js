@@ -143,6 +143,12 @@
     var detail = null;
     if (state.open === 'month') detail = h('div', { class: 'card ' + EL[m.element] }, h('span', { class: 'badge', text: tr('이달 · ', 'This month · ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b] + ' ' + pillarNameKo(m.pillar) + tr('월', ' month') }), h('h3', { text: m.title }), h('p', { text: m.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 달은 절기에 바뀝니다.', 'In Saju the month changes at a solar term.') }));
     if (state.open === 'year') detail = h('div', { class: 'card ' + EL[ye] }, h('span', { class: 'badge', text: now.year && (S.yearAt(new Date()).sajuYear + ' · ' + S.STEMS[now.year.s] + S.BRANCHES[now.year.b] + ' ' + pillarNameKo(now.year) + tr('년', ' year')) }), h('h3', { text: yt.title }), h('p', { text: T.yearTexts[lang()].mood[ye] }), h('p', { text: yt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 해는 입춘(2월 4일 무렵)에 바뀝니다.', 'In Saju the year changes at Ipchun (around Feb 4).') }));
+    // 올해를 펼치면 내년(다음 입춘부터의 해)도 함께 보여 준다
+    var detail2 = null;
+    if (state.open === 'year') {
+      var ny = S.yearAt(new Date(S.yearAt(new Date()).sajuYear + 1, 5, 15)), ne = S.STEM_ELEMENT[ny.s], nt = T.yearTexts[lang()].relation[S.relation(S.STEM_ELEMENT[r.dayMaster], ne)];
+      detail2 = h('div', { class: 'card ' + EL[ne] }, h('span', { class: 'badge', text: tr('내년 · ', 'Next year · ') + ny.sajuYear + ' · ' + S.STEMS[ny.s] + S.BRANCHES[ny.b] + ' ' + pillarNameKo(ny) + tr('년', ' year') }), h('h3', { text: nt.title }), h('p', { text: T.yearTexts[lang()].moodNext[ne] }), h('p', { text: nt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('내년은 ' + ny.sajuYear + '년 입춘(2월 4일 무렵)부터입니다.', 'Next year starts at Ipchun, around 4 February ' + ny.sajuYear + '.') }));
+    }
     function mini(key, e, label, title) {
       return h('button', { type: 'button', class: EL[e], 'aria-expanded': state.open === key ? 'true' : 'false', onclick: function () { state.open = state.open === key ? null : key; render(); } },
         h('span', { class: 'badge', text: label }), h('b', { text: title }), h('small', { text: state.open === key ? tr('접기', 'Hide') : tr('눌러서 읽기', 'Tap to read') }));
@@ -156,7 +162,7 @@
       h('div', { class: 'mini' },
         mini('month', m.element, tr('이달 ', 'Month ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b], m.title),
         mini('year', ye, tr('올해 ', 'Year ') + S.STEMS[now.year.s] + S.BRANCHES[now.year.b], yt.title)),
-      detail,
+      detail, detail2,
       h('div', { class: 'card' },
         h('span', { class: 'badge', style: 'background:var(--soft);color:var(--muted)', text: p.name + ' ' + S.STEMS[r.dayMaster] + N().elementHan[myE] + ' × ' + tr('오늘 ', 'today ') + S.STEMS[d.pillar.s] + N().elementHan[d.element] }),
         h('p', { style: 'margin-top:6px', text: tr.apply(null, REL_LINE[d.relation]) + ' ' + tr('오늘의 운세는 내 일간과 그날 천간의 오행 관계로 고른 글입니다.', 'The daily reading is chosen from how your day master relates to the day\'s stem.') })),
@@ -263,6 +269,9 @@
         h('div', { class: 'pair' }, who(a, ra, ea), h('span', { class: 'x', 'aria-hidden': 'true', text: '×' }), who(b, rb, eb)),
         h('h3', { style: 'margin-top:14px;text-align:center', text: fillNames(mt[key].title, a.name, b.name) }),
         h('p', { text: fillNames(mt[key].body, a.name, b.name) }),
+        h('dl', { class: 'fit' },
+          h('dt', { text: tr('잘 맞는 점', 'Where you fit') }), h('dd', { text: fillNames(mt[key].good, a.name, b.name) }),
+          h('dt', { text: tr('함께 해 보기', 'Try together') }), h('dd', { text: fillNames(mt[key].try, a.name, b.name) })),
         h('p', { class: 'small', style: 'margin:10px 0 0', text: mt.note })),
       person(a, ra, ea), person(b, rb, eb),
       notesFor(ra, a.name), notesFor(rb, b.name),
@@ -507,7 +516,7 @@
     var d = new Date().toDateString();
     if (d !== shownDay && sheet.hidden && !state.view) { shownDay = d; render(); }
   });
-  if (false && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* 설치가 안 되어도 앱은 그대로 동작한다 */ }); });
   }
 })();

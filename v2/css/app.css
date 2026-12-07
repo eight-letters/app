@@ -123,6 +123,12 @@ fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}
 @media (min-width:520px){body{padding:0}.app{box-shadow:0 0 0 1px var(--rule)}}
 @media (prefers-reduced-motion:no-preference){.sheet .box{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
 
+/* 궁합 풀이의 덧글 (잘 맞는 점, 함께 해 보기) */
+.fit{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:rgba(127,127,127,.08)}
+.fit dt{font-weight:800;font-size:13px;margin-top:10px}
+.fit dt:first-child{margin-top:0}
+.fit dd{margin:3px 0 0;font-size:14.5px;line-height:1.6}
+
 /* ==========================================================================
    앱 v2 디자인 시안: 아이보리 바탕, 짙은 초록 카드, 금색, 명조 제목, 수묵 산
    이 파일은 saju-app/design/v2_theme.css 이고, scripts/build-v2.js 가 v1 의 app.css 뒤에 붙여 app/v2/css/app.css 를 만든다.
@@ -202,7 +208,7 @@ body{background:#e9e2d5;color:var(--ink)}
 .in{background:var(--card);border-color:var(--field)}
 .in:focus{border-color:var(--gold-ink);outline:0;box-shadow:0 0 0 3px rgba(217,189,138,.4)}
 .check input{accent-color:var(--deep)}
-.err{color:#a8402a}
+.err,.card .err{color:#a8402a}
 
 /* 처음 화면 */
 .intro .logo{background:linear-gradient(160deg,#2f4a3c,#22392e);color:var(--gold);font-weight:700;box-shadow:0 8px 20px rgba(34,57,46,.25)}
