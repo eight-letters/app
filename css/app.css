@@ -275,3 +275,11 @@ body{background:#e9e2d5;color:var(--ink)}
 .more-read h4:first-child{margin-top:0}
 .more-read p{margin:0 0 8px;font-size:14.5px;line-height:1.7}
 .more-read p b{font-weight:800;color:var(--gold-ink)}
+/* 할머니가 읽어 주는 풀이 */
+.card.granny p{font-size:15.5px;line-height:1.85}
+.card.granny h4{margin:16px 0 4px;font-size:15px}
+.card.granny .tip{margin-top:12px;font-size:13.5px!important;line-height:1.6}
+.card.granny .small{font-size:12.5px;line-height:1.55}
+.card.granny{scroll-margin-top:10px;outline:none}
+.gnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.gnav button{font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);cursor:pointer}

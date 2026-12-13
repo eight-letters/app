@@ -129,7 +129,7 @@
   function luckCard(r, getG, setG) {
     var box = h('div', { class: 'card luck' }), sel = null;
     function draw() {
-      var lt = T.luckTexts[lang()], L = S.luckCycles(r, getG());
+      var gt = T.grannyTexts && T.grannyTexts[lang()], lt = (gt && gt.luck) || T.luckTexts[lang()], L = S.luckCycles(r, getG());
       clear(box);
       if (!L) {
         add(box, [
@@ -311,6 +311,81 @@
       missing ? h('p', { class: 'small', style: 'margin:8px 0 0', text: et.missingNote }) : null,
       r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('태어난 시간을 몰라 여섯 글자만 셌습니다.', 'Only six letters were counted because the time of birth is unknown.') }) : null);
   }
+  // 할머니가 읽어 주는 한 편의 풀이 (사이트의 grannyReading 과 같은 순서, 같은 고르는 법). 글이 한국어만 있어 영어에서는 null.
+  var G_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱'];
+  function mod60(n) { return ((n % 60) + 60) % 60; }
+  function paras(text) { return text.split('\n\n').map(function (p) { return h('p', { text: p }); }); }
+  function gTip(text) { return h('p', { class: 'tip', text: '할미가 권하는 일: ' + text }); }
+  function elementBars(r) {
+    var max = Math.max.apply(null, r.elements);
+    return h('div', { class: 'bars' }, r.elements.map(function (n, i) {
+      return h('div', { class: EL[i] }, h('span', { text: elLabel(i) }), h('u', {}, h('s', { style: 'width:' + (max ? Math.round(n / max * 100) : 0) + '%' })), String(n));
+    }));
+  }
+  function grannyReading(r) {
+    var G = T.grannyTexts && T.grannyTexts[lang()], st = T.seasonTexts && T.seasonTexts[lang()], it = T.iljuTexts && T.iljuTexts[lang()], tt = T.tenTexts && T.tenTexts[lang()];
+    if (!G || !st || !it || !tt) return null;
+    var s = r.dayMaster, e = S.STEM_ELEMENT[s], dm = T.dayMasters[lang()][s], n = N(), c = r.elements, t = tt[s];
+    var season = st[s][r.pillars.month.b], dp = r.pillars.day, ilju = it[mod60(6 * dp.s - 5 * dp.b)];
+    var craft = c[(e + 1) % 5], wealth = c[(e + 2) % 5], duty = c[(e + 3) % 5], learn = c[(e + 4) % 5];
+    var work = duty === 0 && craft === 0 ? 'free' : duty > craft ? 'duty' : craft > duty ? 'craft' : 'both';
+    var ten = [
+      { head: '재물', el: (e + 2) % 5, d: t.wealth[Math.min(wealth, 3)] },
+      { head: '일과 직업', el: work === 'craft' ? (e + 1) % 5 : (e + 3) % 5, d: t.work[work] },
+      { head: '배움과 재능', el: (e + 4) % 5, d: t.learn[Math.min(learn, 3)] },
+    ];
+    var elLines = [], missing = false;
+    c.forEach(function (x, i) { if (x >= 3) elLines.push(G.el.many[i]); });
+    c.forEach(function (x, i) { if (x === 0) { elLines.push(G.el.none[i]); missing = true; } });
+    if (!elLines.length) elLines.push(G.el.balanced);
+    var max = Math.max.apply(null, c), top = c[e] === max ? e : c.indexOf(max);
+    var hb = r.pillars.hour ? r.pillars.hour.b : -1;
+    var hourKey = hb < 0 ? 'unknown' : hb >= 2 && hb <= 4 ? 'morning' : hb >= 5 && hb <= 7 ? 'day' : hb >= 8 && hb <= 10 ? 'evening' : 'night';
+    var rhythm = G.rhythm[top];
+    var now = S.yearAt(new Date()), nxt = S.yearAt(new Date(now.sajuYear + 1, 5, 15));
+    var ye = S.STEM_ELEMENT[now.s], ne = S.STEM_ELEMENT[nxt.s], yr = G.year.relation[S.relation(e, ye)];
+    function yearName(y) { return y.sajuYear + '년 ' + n.stems[y.s] + n.branches[y.b] + '년'; }
+    var secs = [
+      { name: '타고난 성품', el: e, kids: [
+        h('h3', { text: dm.title }), paras(G.day[s]),
+        h('h4', { text: '태어난 계절 · ' + season.title }), paras(season.body),
+        h('h4', { text: '다섯 기운' }), h('p', { text: G.el.intro }), elementBars(r),
+        elLines.map(function (x) { return h('p', { text: x }); }),
+        missing ? h('p', { class: 'small', style: 'margin:8px 0 0', text: G.el.missingNote }) : null,
+        r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: G.el.unknownTime }) : null,
+        gTip(season.tip)] },
+      { name: '태어난 날 · ' + n.stems[dp.s] + n.branches[dp.b] + '일', short: '태어난 날', el: e, kids: [
+        h('h3', { text: ilju.title }), paras(ilju.body), h('h4', { text: '가까운 사람에게는' }), paras(ilju.love), gTip(ilju.tip)] },
+    ].concat(ten.map(function (x) {
+      return { name: x.head, el: x.el, kids: [h('h3', { text: x.d.title }), paras(x.d.body), gTip(x.d.tip)] };
+    })).concat([
+      { name: '생활 리듬', el: top, kids: [h('h3', { text: rhythm.title }), paras(rhythm.body), h('p', { text: G.hour[hourKey] }), gTip(rhythm.tip)] },
+      { name: '올해의 흐름', el: ye, kids: [
+        h('h3', { text: yr.title }),
+        h('p', { text: G.year.mood[ye].replace('{해는}', '올해는') + ' (' + yearName(now) + ')' }),
+        paras(yr.body), gTip(yr.tip),
+        h('h4', { text: '내년은 · ' + yearName(nxt) }),
+        h('p', { text: G.year.mood[ne].replace('{해는}', '내년은') + ' ' + G.year.next[S.relation(e, ne)] }),
+        h('p', { class: 'small', style: 'margin:8px 0 0', text: G.year.note })] },
+    ]);
+    var cards = secs.map(function (x, i) {
+      return h('div', { class: 'card granny ' + EL[x.el], tabindex: '-1' }, h('span', { class: 'badge', text: G_NUM[i] + ' · ' + x.name }), x.kids);
+    });
+    return [
+      h('div', { class: 'card granny ' + EL[e] },
+        h('span', { class: 'badge', text: '할머니가 읽어 주는 내 사주' }),
+        h('p', { text: G.hello[0] }),
+        h('div', { class: 'chips', style: 'margin:8px 0' }, dm.strengths.map(function (x) { return h('span', { text: x }); })),
+        h('p', { text: G.hello[1] }),
+        h('div', { class: 'gnav', role: 'group', 'aria-label': '풀이 차례' }, secs.map(function (x, i) {
+          return h('button', { type: 'button', text: G_NUM[i] + ' · ' + (x.short || x.name), onclick: function () { cards[i].scrollIntoView({ block: 'start' }); cards[i].focus({ preventScroll: true }); } });
+        }))),
+      cards,
+      h('div', { class: 'card granny' },
+        h('span', { class: 'badge', style: 'background:var(--soft);color:var(--muted)', text: '할머니의 맺음말' }),
+        h('p', { text: G.bye }), h('p', { class: 'small', style: 'margin:8px 0 0', text: G.made })),
+    ];
+  }
   function chartView() {
     var p = cur(), r = calc(p), dm = T.dayMasters[lang()][r.dayMaster], e = S.STEM_ELEMENT[r.dayMaster], l = r.lunar;
     var dates = tr('양력 ', 'Solar ') + r.solar.y + '.' + r.solar.m + '.' + r.solar.d + (l ? ' · ' + tr('음력 ', 'Lunar ') + l.y + '.' + (l.leap ? tr('윤', 'leap ') : '') + l.m + '.' + l.d : '');
@@ -321,8 +396,8 @@
         h('span', { class: 'badge', text: tr('일간 · ', 'Day master · ') + stemLabel(r.dayMaster) }),
         h('h2', { text: dm.title }),
         h('div', { class: 'chips' }, dm.strengths.map(function (s) { return h('span', { text: s }); }))),
-      h('div', { class: 'card' }, h('p', { text: dm.body }), h('p', { class: 'tip', text: dm.tip })),
-      pillarsCard(r), notesFor(r), elementsCard(r),
+      pillarsCard(r), notesFor(r),
+      grannyReading(r) || [h('div', { class: 'card' }, h('p', { text: dm.body }), h('p', { class: 'tip', text: dm.tip })), elementsCard(r)],
       luckCard(r, function () { return p.gender; }, function (g) { p.gender = g; savePeople(); }),
       h('button', { type: 'button', class: 'btn', onclick: function () { imageSheet(p, r); }, text: tr('이미지로 저장', 'Save as image') }),
       h('p', { class: 'small', text: tr('일간은 태어난 날의 위 글자로, 사주에서 "나"를 나타냅니다. 풀이는 재미와 참고를 위한 것입니다.', 'The day master is the upper letter of your day of birth and stands for "you". Readings are for fun and reference.') }),
