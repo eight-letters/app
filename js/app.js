@@ -202,7 +202,7 @@
       detail = h('div', { class: 'card ' + EL[d.element] },
         h('span', { class: 'badge', text: dateLabel(at) + ' · ' + S.STEMS[d.pillar.s] + S.BRANCHES[d.pillar.b] + ' ' + pillarNameKo(d.pillar) + tr('일', ' day') + (today ? tr(' · 오늘', ' · today') : '') }),
         h('h3', { text: d.title }), h('p', { text: mood + ' ' + d.body }));
-    } else detail = h('div', { class: 'card' }, h('p', { style: 'margin:0', text: tr('날짜를 누르면 그날의 운세가 나옵니다.', 'Tap a date to read that day.') }));
+    } else detail = h('div', { class: 'card' }, h('p', { style: 'margin:0', text: tr('날짜를 누르면 그날의 운세를 읽어 주마.', 'Tap a date to read that day.') }));
     return [
       h('div', { class: 'top' }, h('h1', { text: tr('달력', 'Calendar') }), whoButton(r)),
       h('div', { class: 'card cal' },
@@ -212,7 +212,7 @@
           h('button', { type: 'button', 'aria-label': tr('다음 달', 'Next month'), onclick: function () { move(1); }, text: '›' })),
         h('div', { class: 'calfind' },
           h('b', { text: tr('나의 길일 찾기', 'Find my days') }),
-          h('p', { text: tr('하려는 일을 고르면 그 일과 어울리는 날만 또렷하게 보입니다.', 'Pick what you plan to do, and the days that suit it stay bright.') }),
+          h('p', { text: tr('하려는 일을 고르면 그 일과 어울리는 날만 또렷하게 보인단다.', 'Pick what you plan to do, and the days that suit it stay bright.') }),
           h('div', { class: 'calpick' }, F.texts[lang() === 'en' ? 'en' : 'ko'].purposes.map(function (x) {
             return h('button', { type: 'button', 'aria-pressed': state.find === x.rel ? 'true' : 'false', onclick: function () { state.find = state.find === x.rel ? null : x.rel; render(); }, text: x.label });
           }))),
@@ -222,20 +222,20 @@
         state.find ? h('div', { class: 'calhits' },
           h('b', { text: tr('이달의 어울리는 날', 'Days that suit it this month') }),
           h('div', {}, hits.map(function (day) { return h('button', { type: 'button', onclick: function () { state.cal.d = day; render(); }, text: tr(day + '일', String(day)) }); })),
-          h('p', { text: tr('길일은 "무조건 좋은 날"이 아니라, 내 일간과 그날 천간의 관계가 하려는 일과 어울리는 날이라는 뜻으로 썼습니다. 중요한 날짜는 사정에 맞게 정하세요.', 'A "good day" here does not mean a lucky day. It means the day\'s stem relates to your day master in a way that suits what you plan to do. Choose important dates to fit your circumstances.') })) : null,
+          h('p', { text: tr('길일이라고 무조건 좋은 날은 아니란다. 네 일간과 그날 천간의 관계가 하려는 일과 어울리는 날이라는 뜻이지. 중요한 날짜는 네 사정에 맞게 정하렴.', 'A "good day" here does not mean a lucky day. It means the day\'s stem relates to your day master in a way that suits what you plan to do. Choose important dates to fit your circumstances.') })) : null,
         isNow ? null : h('button', { type: 'button', class: 'btn ghost', style: 'margin-top:10px', onclick: function () { state.cal = null; render(); }, text: tr('이번 달로', 'Back to this month') })),
       detail,
-      h('p', { class: 'small', text: tr('글자 색은 그날 천간의 오행입니다. 좋은 날과 나쁜 날을 가르는 달력이 아니라, 그날의 분위기를 미리 보는 참고용입니다.', 'Colours show the element of each day\'s stem. This calendar does not mark good or bad days. It is a preview of each day\'s mood, for reference.') }),
+      h('p', { class: 'small', text: tr('글자 색은 그날 천간의 오행이란다. 좋은 날과 나쁜 날을 가르는 달력이 아니라, 그날의 분위기를 미리 보는 참고용이지.', 'Colours show the element of each day\'s stem. This calendar does not mark good or bad days. It is a preview of each day\'s mood, for reference.') }),
     ];
   }
 
   // ----- 오늘 -----
   var REL_LINE = {
-    same: ['같은 오행끼리 만난 날입니다.', 'Your element meets the same element today.'],
-    output: ['내 기운이 오늘의 기운을 낳는 날입니다.', 'Your element feeds today\'s element.'],
-    wealth: ['내 기운이 오늘의 기운을 다스리는 날입니다.', 'Your element handles today\'s element.'],
-    power: ['오늘의 기운이 내 기운을 다듬는 날입니다.', 'Today\'s element shapes yours.'],
-    resource: ['오늘의 기운이 내 기운을 도와주는 날입니다.', 'Today\'s element supports yours.'],
+    same: ['같은 오행끼리 만난 날이구나.', 'Your element meets the same element today.'],
+    output: ['네 기운이 오늘의 기운을 낳는 날이구나.', 'Your element feeds today\'s element.'],
+    wealth: ['네 기운이 오늘의 기운을 다스리는 날이구나.', 'Your element handles today\'s element.'],
+    power: ['오늘의 기운이 네 기운을 다듬는 날이구나.', 'Today\'s element shapes yours.'],
+    resource: ['오늘의 기운이 네 기운을 도와주는 날이구나.', 'Today\'s element supports yours.'],
   };
   function dateLabel(now) {
     var d = new Date(now.y, now.m - 1, now.d);
@@ -248,13 +248,13 @@
     var ye = S.STEM_ELEMENT[now.year.s], yrel = S.relation(S.STEM_ELEMENT[r.dayMaster], ye), yt = T.yearTexts[lang()].relation[yrel];
     var myE = S.STEM_ELEMENT[r.dayMaster];
     var detail = null;
-    if (state.open === 'month') detail = h('div', { class: 'card ' + EL[m.element] }, h('span', { class: 'badge', text: tr('이달 · ', 'This month · ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b] + ' ' + pillarNameKo(m.pillar) + tr('월', ' month') }), h('h3', { text: m.title }), h('p', { text: m.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 달은 절기에 바뀝니다.', 'In Saju the month changes at a solar term.') }));
-    if (state.open === 'year') detail = h('div', { class: 'card ' + EL[ye] }, h('span', { class: 'badge', text: now.year && (S.yearAt(new Date()).sajuYear + ' · ' + S.STEMS[now.year.s] + S.BRANCHES[now.year.b] + ' ' + pillarNameKo(now.year) + tr('년', ' year')) }), h('h3', { text: yt.title }), h('p', { text: T.yearTexts[lang()].mood[ye] }), h('p', { text: yt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 해는 입춘(2월 4일 무렵)에 바뀝니다.', 'In Saju the year changes at Ipchun (around Feb 4).') }));
+    if (state.open === 'month') detail = h('div', { class: 'card ' + EL[m.element] }, h('span', { class: 'badge', text: tr('이달 · ', 'This month · ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b] + ' ' + pillarNameKo(m.pillar) + tr('월', ' month') }), h('h3', { text: m.title }), h('p', { text: m.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 달은 절기에 바뀐단다.', 'In Saju the month changes at a solar term.') }));
+    if (state.open === 'year') detail = h('div', { class: 'card ' + EL[ye] }, h('span', { class: 'badge', text: now.year && (S.yearAt(new Date()).sajuYear + ' · ' + S.STEMS[now.year.s] + S.BRANCHES[now.year.b] + ' ' + pillarNameKo(now.year) + tr('년', ' year')) }), h('h3', { text: yt.title }), h('p', { text: T.yearTexts[lang()].mood[ye] }), h('p', { text: yt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 해는 입춘(2월 4일 무렵)에 바뀐단다.', 'In Saju the year changes at Ipchun (around Feb 4).') }));
     // 올해를 펼치면 내년(다음 입춘부터의 해)도 함께 보여 준다
     var detail2 = null;
     if (state.open === 'year') {
       var ny = S.yearAt(new Date(S.yearAt(new Date()).sajuYear + 1, 5, 15)), ne = S.STEM_ELEMENT[ny.s], nt = T.yearTexts[lang()].relation[S.relation(S.STEM_ELEMENT[r.dayMaster], ne)];
-      detail2 = h('div', { class: 'card ' + EL[ne] }, h('span', { class: 'badge', text: tr('내년 · ', 'Next year · ') + ny.sajuYear + ' · ' + S.STEMS[ny.s] + S.BRANCHES[ny.b] + ' ' + pillarNameKo(ny) + tr('년', ' year') }), h('h3', { text: nt.title }), h('p', { text: T.yearTexts[lang()].moodNext[ne] }), h('p', { text: nt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('내년은 ' + ny.sajuYear + '년 입춘(2월 4일 무렵)부터입니다.', 'Next year starts at Ipchun, around 4 February ' + ny.sajuYear + '.') }));
+      detail2 = h('div', { class: 'card ' + EL[ne] }, h('span', { class: 'badge', text: tr('내년 · ', 'Next year · ') + ny.sajuYear + ' · ' + S.STEMS[ny.s] + S.BRANCHES[ny.b] + ' ' + pillarNameKo(ny) + tr('년', ' year') }), h('h3', { text: nt.title }), h('p', { text: T.yearTexts[lang()].moodNext[ne] }), h('p', { text: nt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('내년은 ' + ny.sajuYear + '년 입춘(2월 4일 무렵)부터란다.', 'Next year starts at Ipchun, around 4 February ' + ny.sajuYear + '.') }));
     }
     function mini(key, e, label, title) {
       return h('button', { type: 'button', class: EL[e], 'aria-expanded': state.open === key ? 'true' : 'false', onclick: function () { state.open = state.open === key ? null : key; render(); } },
@@ -272,7 +272,7 @@
       detail, detail2,
       h('div', { class: 'card' },
         h('span', { class: 'badge', style: 'background:var(--soft);color:var(--muted)', text: p.name + ' ' + S.STEMS[r.dayMaster] + N().elementHan[myE] + ' × ' + tr('오늘 ', 'today ') + S.STEMS[d.pillar.s] + N().elementHan[d.element] }),
-        h('p', { style: 'margin-top:6px', text: tr.apply(null, REL_LINE[d.relation]) + ' ' + tr('오늘의 운세는 내 일간과 그날 천간의 오행 관계로 고른 글입니다.', 'The daily reading is chosen from how your day master relates to the day\'s stem.') })),
+        h('p', { style: 'margin-top:6px', text: tr.apply(null, REL_LINE[d.relation]) + ' ' + tr('오늘의 운세는 네 일간과 그날 천간의 오행 관계로 골라 읽어 주는 글이란다.', 'The daily reading is chosen from how your day master relates to the day\'s stem.') })),
       h('p', { class: 'small', text: tr('풀이는 재미와 참고를 위한 것입니다. 중요한 결정의 근거로 삼지 마세요.', 'Readings are for fun and reference. Please do not base important decisions on them.') }),
     ];
   }
@@ -280,11 +280,11 @@
   // ----- 사주 -----
   function notesFor(r, who) {
     var out = [], b = r.notes.boundary;
-    if (r.notes.unknownTime) out.push(tr('태어난 시간을 몰라 시주를 비워 두었습니다. 여섯 글자로 풀이합니다.', 'The hour pillar is left empty because the time of birth is unknown. The reading uses six letters.'));
-    if (b === 'very-near') out.push(tr('절기가 바뀌는 시각에서 1시간 안에 태어났습니다. 계산 오차 범위 안이라 월주(또는 연주)가 바로 앞이나 뒤의 것일 수 있습니다.', 'Born within an hour of a solar term. That is within the margin of error, so the month (or year) pillar could be the one just before or after.'));
-    if (b === 'near') out.push(tr('절기가 바뀌는 날 근처에 태어났습니다. 한국 시간으로 계산했으니, 한국 밖에서 태어났다면 월주(또는 연주)가 다를 수 있습니다.', 'Born close to a solar term. The chart assumes Korea Standard Time, so for a birth outside Korea the month (or year) pillar may differ.'));
-    if (b === 'unknown-time') out.push(tr('절기가 바뀌는 날에 태어났습니다. 태어난 시간에 따라 월주(또는 연주)가 달라질 수 있어, 낮 12시를 기준으로 계산했습니다.', 'Born on the day a solar term begins. The month (or year) pillar depends on the time of birth; noon was assumed.'));
-    if (r.notes.lateNight) out.push(tr('밤 11시대에 태어났습니다. 일주는 그날 것을 쓰고 시주는 자시(子時)로 계산했습니다. 다음 날로 넘겨 보는 방식도 있습니다.', 'Born between 11 p.m. and midnight. The day pillar stays that day and the hour is counted as Ja (子). Some schools move it to the next day instead.'));
+    if (r.notes.unknownTime) out.push(tr('태어난 시간을 모른다니 시주는 비워 두었단다. 여섯 글자로 풀어 주마.', 'The hour pillar is left empty because the time of birth is unknown. The reading uses six letters.'));
+    if (b === 'very-near') out.push(tr('너는 절기가 바뀌는 시각에서 1시간 안에 태어났구나. 셈의 오차 안이라 월주(또는 연주)가 바로 앞이나 뒤의 것일 수도 있단다.', 'Born within an hour of a solar term. That is within the margin of error, so the month (or year) pillar could be the one just before or after.'));
+    if (b === 'near') out.push(tr('너는 절기가 바뀌는 날 근처에 태어났구나. 한국 시간으로 셈했으니, 한국 밖에서 태어났다면 월주(또는 연주)가 다를 수 있단다.', 'Born close to a solar term. The chart assumes Korea Standard Time, so for a birth outside Korea the month (or year) pillar may differ.'));
+    if (b === 'unknown-time') out.push(tr('너는 절기가 바뀌는 날에 태어났구나. 태어난 시간에 따라 월주(또는 연주)가 달라질 수 있어서, 낮 12시로 셈했단다.', 'Born on the day a solar term begins. The month (or year) pillar depends on the time of birth; noon was assumed.'));
+    if (r.notes.lateNight) out.push(tr('너는 밤 11시대에 태어났구나. 일주는 그날 것을 쓰고 시주는 자시로 셈했단다. 다음 날로 넘겨 보는 방식도 있지.', 'Born between 11 p.m. and midnight. The day pillar stays that day and the hour is counted as Ja (子). Some schools move it to the next day instead.'));
     return out.map(function (t) { return h('p', { class: 'note', text: (who ? who + ': ' : '') + t }); });
   }
   function pillarsCard(r) {
@@ -309,7 +309,7 @@
       })),
       lines.map(function (t) { return h('p', { text: t }); }),
       missing ? h('p', { class: 'small', style: 'margin:8px 0 0', text: et.missingNote }) : null,
-      r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('태어난 시간을 몰라 여섯 글자만 셌습니다.', 'Only six letters were counted because the time of birth is unknown.') }) : null);
+      r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('태어난 시간을 몰라 여섯 글자만 세었단다.', 'Only six letters were counted because the time of birth is unknown.') }) : null);
   }
   // 할머니가 읽어 주는 한 편의 풀이 (사이트의 grannyReading 과 같은 순서, 같은 고르는 법). 글이 한국어만 있어 영어에서는 null.
   var G_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱'];
@@ -421,7 +421,7 @@
       return [
         h('div', { class: 'top' }, h('h1', { text: tr('궁합', 'Match') })),
         h('div', { class: 'card' }, h('h3', { style: 'margin-top:0', text: tr('한 사람을 더 저장해 주세요', 'Add one more person') }),
-          h('p', { text: tr('궁합은 저장한 사람 가운데 두 명을 골라 봅니다. 점수는 매기지 않습니다.', 'A match compares two saved people. There is no score.') })),
+          h('p', { text: tr('궁합은 저장한 사람 가운데 두 명을 골라 본단다. 점수는 매기지 않지.', 'A match compares two saved people. There is no score.') })),
         h('button', { type: 'button', class: 'btn', onclick: function () { state.view = 'form'; state.editId = null; render(true); }, text: tr('+ 사람 더하기', '+ Add a person') }),
       ];
     }
