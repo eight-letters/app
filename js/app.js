@@ -349,7 +349,7 @@
       { name: '타고난 성품', el: e, kids: [
         h('h3', { text: dm.title }), paras(G.day[s]),
         h('h4', { text: '태어난 계절 · ' + season.title }), paras(season.body),
-        h('h4', { text: '다섯 기운' }), h('p', { text: G.el.intro }), elementBars(r),
+        h('h4', { text: '다섯 기운' }), h('p', { text: (r.notes.unknownTime && G.el.introUnknown) || G.el.intro }), elementBars(r),
         elLines.map(function (x) { return h('p', { text: x }); }),
         missing ? h('p', { class: 'small', style: 'margin:8px 0 0', text: G.el.missingNote }) : null,
         r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: G.el.unknownTime }) : null,
@@ -374,7 +374,7 @@
     return [
       h('div', { class: 'card granny ' + EL[e] },
         h('span', { class: 'badge', text: '할머니가 읽어 주는 내 사주' }),
-        h('p', { text: G.hello[0] }),
+        h('p', { text: (r.notes.unknownTime && G.helloUnknown) || G.hello[0] }),
         h('div', { class: 'chips', style: 'margin:8px 0' }, dm.strengths.map(function (x) { return h('span', { text: x }); })),
         h('p', { text: G.hello[1] }),
         h('div', { class: 'gnav', role: 'group', 'aria-label': '풀이 차례' }, secs.map(function (x, i) {
