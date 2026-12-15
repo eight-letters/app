@@ -1,4 +1,4 @@
-/* 복사본입니다. 원본: saju-site/website/site/js/fortune.js (scripts/sync-shared.js 로 복사) */
+/* 복사본입니다. 원본: 03-saju-site/website/site/js/fortune.js (scripts/sync-shared.js 로 복사) */
 /* 여덟 글자: 오늘의 운세와 이달의 운세 (글과 고르는 규칙)
    - 사이트(달력)와 앱(오늘, 달력)이 함께 쓴다. 원본은 사이트 쪽이고, 앱은 scripts/sync-shared.js 로 복사해 쓴다.
    - 계산은 saju.js 를 쓴다. 이 파일은 "지금의 일진·월주"를 구하고 글을 고르기만 한다.

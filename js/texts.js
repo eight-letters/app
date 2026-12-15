@@ -1,4 +1,4 @@
-/* 복사본입니다. 원본: saju-site/website/site/js/texts.js (scripts/sync-shared.js 로 복사) */
+/* 복사본입니다. 원본: 03-saju-site/website/site/js/texts.js (scripts/sync-shared.js 로 복사) */
 // 여덟 글자 — 풀이 글 (한국어, 영어). 미리 써 둔 글을 계산 결과에 맞춰 골라 보여 준다.
 // 글을 고칠 때는 이 파일만 고치면 된다. 사주 앱(saju-app)도 이 파일을 그대로 가져다 쓴다.
 // 원칙: 재미와 참고용. 단정하거나 겁을 주는 표현(병, 사고, 이별 등)은 쓰지 않는다.
