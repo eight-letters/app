@@ -326,7 +326,7 @@
       r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('태어난 시간을 몰라 여섯 글자만 세었단다.', 'Only six letters were counted because the time of birth is unknown.') }) : null);
   }
   // 할머니가 읽어 주는 한 편의 풀이 (사이트의 grannyReading 과 같은 순서, 같은 고르는 법). 글이 한국어만 있어 영어에서는 null.
-  var G_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱'];
+  var G_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
   function mod60(n) { return ((n % 60) + 60) % 60; }
   function paras(text) { return text.split('\n\n').map(function (p) { return h('p', { text: p }); }); }
   function gTip(text) { return h('p', { class: 'tip', text: '할미가 권하는 일: ' + text }); }
@@ -335,6 +335,15 @@
     return h('div', { class: 'bars' }, r.elements.map(function (n, i) {
       return h('div', { class: EL[i] }, h('span', { text: elLabel(i) }), h('u', {}, h('s', { style: 'width:' + (max ? Math.round(n / max * 100) : 0) + '%' })), String(n));
     }));
+  }
+  // 직장운·사업운: 일간 + 가장 많은 무리(S.strongestGroup). 글이 아직 없으면 섹션을 빼고 일곱 섹션만 보인다
+  function jobSecs(r) {
+    var jt = T.careerTexts && T.careerTexts[lang()], t = jt && jt[r.dayMaster];
+    if (!t) return [];
+    var g = S.strongestGroup(r), el = (S.STEM_ELEMENT[r.dayMaster] + S.GROUPS.indexOf(g)) % 5;
+    return [['직장운', t.career[g]], ['사업운', t.business[g]]].map(function (x) {
+      return { name: x[0], el: el, kids: [h('h3', { text: x[1].title }), paras(x[1].body), gTip(x[1].tip)] };
+    });
   }
   function grannyReading(r) {
     var G = T.grannyTexts && T.grannyTexts[lang()], st = T.seasonTexts && T.seasonTexts[lang()], it = T.iljuTexts && T.iljuTexts[lang()], tt = T.tenTexts && T.tenTexts[lang()];
@@ -381,7 +390,7 @@
         h('h4', { text: '내년은 · ' + yearName(nxt) }),
         h('p', { text: G.year.mood[ne].replace('{해는}', '내년은') + ' ' + G.year.next[S.relation(e, ne)] }),
         h('p', { class: 'small', style: 'margin:8px 0 0', text: G.year.note })] },
-    ]);
+    ]).concat(jobSecs(r));
     var cards = secs.map(function (x, i) {
       return h('div', { class: 'card granny ' + EL[x.el], tabindex: '-1' }, h('span', { class: 'badge', text: G_NUM[i] + ' · ' + x.name }), x.kids);
     });
