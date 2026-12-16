@@ -203,7 +203,7 @@
       var mood = today ? d.mood : d.mood.replace(/^오늘은/, '이날은').replace(/^Today is/, 'This is');
       detail = h('div', { class: 'card ' + EL[d.element] },
         h('span', { class: 'badge', text: dateLabel(at) + ' · ' + S.STEMS[d.pillar.s] + S.BRANCHES[d.pillar.b] + ' ' + pillarNameKo(d.pillar) + tr('일', ' day') + (today ? tr(' · 오늘', ' · today') : '') }),
-        h('h3', { text: d.title }), h('p', { text: mood + ' ' + d.body }));
+        h('h3', { text: d.title }), h('p', { text: mood + ' ' + d.body }), luckLine(r, c.y, c.m, c.d, today));
     } else detail = h('div', { class: 'card' }, h('p', { style: 'margin:0', text: tr('날짜를 누르면 그날의 운세를 읽어 주마.', 'Tap a date to read that day.') }));
     return [
       h('div', { class: 'top' }, h('h1', { text: tr('달력', 'Calendar') }), whoButton(r)),
@@ -272,6 +272,7 @@
         mini('month', m.element, tr('이달 ', 'Month ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b], m.title),
         mini('year', ye, tr('올해 ', 'Year ') + S.STEMS[now.year.s] + S.BRANCHES[now.year.b], yt.title)),
       detail, detail2,
+      (function () { var t0 = new Date(), ln = luckLine(r, t0.getFullYear(), t0.getMonth() + 1, t0.getDate(), true); return ln ? h('div', { class: 'card' }, ln) : null; })(),
       h('div', { class: 'card' },
         h('span', { class: 'badge', style: 'background:var(--soft);color:var(--muted)', text: p.name + ' ' + S.STEMS[r.dayMaster] + N().elementHan[myE] + ' × ' + tr('오늘 ', 'today ') + S.STEMS[d.pillar.s] + N().elementHan[d.element] }),
         h('p', { style: 'margin-top:6px', text: tr.apply(null, REL_LINE[d.relation]) + ' ' + tr('오늘의 운세는 네 일간과 그날 천간의 오행 관계로 골라 읽어 주는 글이란다.', 'The daily reading is chosen from how your day master relates to the day\'s stem.') })),
@@ -326,7 +327,7 @@
       r.notes.unknownTime ? h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('태어난 시간을 몰라 여섯 글자만 세었단다.', 'Only six letters were counted because the time of birth is unknown.') }) : null);
   }
   // 할머니가 읽어 주는 한 편의 풀이 (사이트의 grannyReading 과 같은 순서, 같은 고르는 법). 글이 한국어만 있어 영어에서는 null.
-  var G_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
+  var G_NUM = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   function mod60(n) { return ((n % 60) + 60) % 60; }
   function paras(text) { return text.split('\n\n').map(function (p) { return h('p', { text: p }); }); }
   function gTip(text) { return h('p', { class: 'tip', text: '할미가 권하는 일: ' + text }); }
@@ -344,6 +345,24 @@
     return [['직장운', t.career[g]], ['사업운', t.business[g]]].map(function (x) {
       return { name: x[0], el: el, kids: [h('h3', { text: x[1].title }), paras(x[1].body), gTip(x[1].tip)] };
     });
+  }
+  // 개운법: 가장 적은 기운을 채우는 법 + (셋 이상인 기운이 있으면) 덜어 내는 법. S.luckElements 가 고른다. 한국어만
+  function luckSec(r) {
+    var lt = T.luckTipTexts && T.luckTipTexts[lang()];
+    if (!lt) return [];
+    var L = S.luckElements(r), f = lt.fill[L.fill], m = L.many >= 0 ? lt.many[L.many] : null;
+    return [{ name: '개운법', el: L.fill, kids: [
+      h('h3', { text: f.title }), paras(f.body),
+      h('ul', { class: 'luckitems', 'aria-label': '채우는 법' }, lt.labels.map(function (l, i) { return h('li', {}, h('b', { text: l }), ' ' + f.items[i]); })),
+      m ? h('h4', { text: '넘치는 기운은 · ' + m.title }) : null, m ? paras(m.body) : null,
+      gTip(f.tip), h('p', { class: 'small', text: lt.note })] }];
+  }
+  // 날마다 바뀌는 개운 한 줄: 가장 적은 기운의 여섯 줄 가운데 날짜로 하나. 한국어만
+  function luckLine(r, y, m, d, today) {
+    var lt = T.luckTipTexts && T.luckTipTexts[lang()];
+    if (!lt) return null;
+    var f = S.luckElements(r).fill, list = lt.daily[f];
+    return h('p', { class: 'tip', text: (today ? '오늘' : '이날') + '의 개운 한 가지 (' + ['나무', '불', '흙', '쇠', '물'][f] + ' 기운 채우기): ' + list[S.dayIndex(y, m, d, list.length)] });
   }
   function grannyReading(r) {
     var G = T.grannyTexts && T.grannyTexts[lang()], st = T.seasonTexts && T.seasonTexts[lang()], it = T.iljuTexts && T.iljuTexts[lang()], tt = T.tenTexts && T.tenTexts[lang()];
@@ -390,7 +409,7 @@
         h('h4', { text: '내년은 · ' + yearName(nxt) }),
         h('p', { text: G.year.mood[ne].replace('{해는}', '내년은') + ' ' + G.year.next[S.relation(e, ne)] }),
         h('p', { class: 'small', style: 'margin:8px 0 0', text: G.year.note })] },
-    ]).concat(jobSecs(r));
+    ]).concat(jobSecs(r), luckSec(r));
     var cards = secs.map(function (x, i) {
       return h('div', { class: 'card granny ' + EL[x.el], tabindex: '-1' }, h('span', { class: 'badge', text: G_NUM[i] + ' · ' + x.name }), x.kids);
     });

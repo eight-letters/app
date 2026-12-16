@@ -283,3 +283,5 @@ body{background:#e9e2d5;color:var(--ink)}
 .card.granny{scroll-margin-top:10px;outline:none}
 .gnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .gnav button{font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);cursor:pointer}
+.luckitems{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:4px;font-size:14px}
+.luckitems b{display:inline-block;min-width:3.4em;color:var(--muted);font-weight:700}
