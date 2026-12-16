@@ -285,3 +285,7 @@ body{background:#e9e2d5;color:var(--ink)}
 .gnav button{font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);cursor:pointer}
 .luckitems{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:4px;font-size:14px}
 .luckitems b{display:inline-block;min-width:3.4em;color:var(--muted);font-weight:700}
+.calgrid button{position:relative}
+.calgrid .filldot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.fillnote{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.fillnote .filldot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);vertical-align:middle}
