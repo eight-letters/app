@@ -63,6 +63,7 @@
       id: String(p.id || ''), name: String(p.name || '').slice(0, 20),
       calendar: p.calendar === 'lunar' ? 'lunar' : 'solar', year: +p.year, month: +p.month, day: +p.day,
       leap: !!p.leap, unknownTime: !!p.unknownTime, hour: +p.hour || 0, minute: +p.minute || 0,
+      place: S.placeById(p.place).id, trueSolar: !!p.trueSolar && !p.unknownTime,
       gender: p.gender === 'm' || p.gender === 'f' ? p.gender : null, // 대운 칸에서 고른 성별. 고르지 않았으면 null
     };
     return o.id && o.name ? o : null;
@@ -79,7 +80,8 @@
   function birthLine(p) {
     var t = p.unknownTime ? tr('시간 모름', 'time unknown') : pad(p.hour) + ':' + pad(p.minute);
     var cal = p.calendar === 'lunar' ? tr('음력', 'Lunar') : tr('양력', 'Solar');
-    return cal + ' ' + p.year + '.' + (p.calendar === 'lunar' && p.leap ? tr('윤', 'leap ') : '') + p.month + '.' + p.day + ' · ' + t;
+    var pl = S.placeById(p.place);
+    return cal + ' ' + p.year + '.' + (p.calendar === 'lunar' && p.leap ? tr('윤', 'leap ') : '') + p.month + '.' + p.day + ' · ' + t + (pl.id !== 'seoul' ? ' · ' + tr(pl.ko, pl.en) : '');
   }
 
   // ---------- 그리기 ----------
@@ -282,7 +284,19 @@
     var out = [], b = r.notes.boundary;
     if (r.notes.unknownTime) out.push(tr('태어난 시간을 모른다니 시주는 비워 두었단다. 여섯 글자로 풀어 주마.', 'The hour pillar is left empty because the time of birth is unknown. The reading uses six letters.'));
     if (b === 'very-near') out.push(tr('너는 절기가 바뀌는 시각에서 1시간 안에 태어났구나. 셈의 오차 안이라 월주(또는 연주)가 바로 앞이나 뒤의 것일 수도 있단다.', 'Born within an hour of a solar term. That is within the margin of error, so the month (or year) pillar could be the one just before or after.'));
-    if (b === 'near') out.push(tr('너는 절기가 바뀌는 날 근처에 태어났구나. 한국 시간으로 셈했으니, 한국 밖에서 태어났다면 월주(또는 연주)가 다를 수 있단다.', 'Born close to a solar term. The chart assumes Korea Standard Time, so for a birth outside Korea the month (or year) pillar may differ.'));
+    if (b === 'near') out.push(tr('너는 절기가 바뀌는 날 근처에 태어났구나. 태어난 시간과 곳이 조금만 달라도 월주(또는 연주)가 바뀔 수 있으니 한 번 더 확인해 보렴.', 'Born close to a solar term. A small change in the time or place of birth can change the month (or year) pillar, so please double-check them.'));
+    var t = r.notes.time;
+    if (t && !r.notes.unknownTime) {
+      var pl = S.placeById(t.place), at = pad(t.used.hh) + ':' + pad(t.used.mm);
+      var day = t.used.y + '-' + t.used.m + '-' + t.used.d, dayKo = t.used.y + '년 ' + t.used.m + '월 ' + t.used.d + '일 ', atKo = t.used.hh + '시' + (t.used.mm ? ' ' + t.used.mm + '분' : ''), ro = t.used.mm ? '으로' : '로', other = day !== r.solar.y + '-' + r.solar.m + '-' + r.solar.d;
+      if (t.fallback) out.push(tr('이 브라우저가 시간대 자료를 읽지 못해 한국 표준시로 셈했단다.', 'This browser could not read time zone data, so Korea Standard Time was used.'));
+      if (t.abroad) out.push(tr(pl.ko + '의 그때 시간대로 셈했단다.', 'The chart uses the time zone of ' + pl.en + ' at that time.'));
+      if (t.tz === 'Asia/Seoul' && t.offsetMin - t.dstMin === 510) out.push(tr('그때 한국 표준시는 지금보다 30분 늦었단다(1954~1961년). 절기는 그 시계로 맞추어 셈했지.', 'Korean standard time was 30 minutes behind the present time then (1954–1961). The solar terms were matched to that clock.'));
+      if (t.gap) out.push(tr('그날은 시계를 당긴 날이라 그 시각은 시계에 없었단다. 당기기 전의 시계로 셈했지.', 'Clocks were moved ahead that day, so that time did not exist. It was read as the clock before the change.'));
+      if (t.ambiguous) out.push(tr('그날은 시계를 늦춘 날이라 그 시각이 두 번 있었단다. 앞의 것(서머타임 시각)으로 셈했지.', 'Clocks were moved back that day, so that time happened twice. The earlier one (daylight saving time) was used.'));
+      if (t.dstMin && !t.trueSolar && !t.gap) out.push(tr('그때는 서머타임이라 시계가 ' + (t.dstMin === 60 ? '1시간' : t.dstMin + '분') + ' 빨랐단다. 그만큼 빼서 ' + (other ? dayKo : '') + atKo + ro + ' 일주와 시주를 셈했지.', 'Daylight saving time was in effect, so clocks were ' + (t.dstMin === 60 ? 'one hour' : t.dstMin + ' minutes') + ' ahead. The day and hour pillars use ' + (other ? day + ' ' : '') + at + ' instead.'));
+      if (t.trueSolar) out.push(tr('태어난 곳의 경도로 시간을 맞추어 ' + (other ? dayKo : '') + atKo + '(평균 태양시)' + ro + ' 일주와 시주를 셈했단다.', 'The day and hour pillars use ' + (other ? day + ' ' : '') + at + ', mean solar time for the longitude of the place of birth.'));
+    }
     if (b === 'unknown-time') out.push(tr('너는 절기가 바뀌는 날에 태어났구나. 태어난 시간에 따라 월주(또는 연주)가 달라질 수 있어서, 낮 12시로 셈했단다.', 'Born on the day a solar term begins. The month (or year) pillar depends on the time of birth; noon was assumed.'));
     if (r.notes.lateNight) out.push(tr('너는 밤 11시대에 태어났구나. 일주는 그날 것을 쓰고 시주는 자시로 셈했단다. 다음 날로 넘겨 보는 방식도 있지.', 'Born between 11 p.m. and midnight. The day pillar stays that day and the hour is counted as Ja (子). Some schools move it to the next day instead.'));
     return out.map(function (t) { return h('p', { class: 'note', text: (who ? who + ': ' : '') + t }); });
@@ -529,7 +543,7 @@
     'lunar-unsupported': ['이 브라우저에서는 음력을 바꿀 수 없어요. 양력으로 넣어 주세요.', 'This browser cannot convert lunar dates. Please enter a solar date.'],
   };
   function formView(p, first) {
-    var v = p || { name: first ? tr('나', 'Me') : '', calendar: 'solar', year: '', month: '', day: '', leap: false, unknownTime: false, hour: 0, minute: 0 };
+    var v = p || { name: first ? tr('나', 'Me') : '', calendar: 'solar', year: '', month: '', day: '', leap: false, unknownTime: false, hour: 0, minute: 0, place: 'seoul', trueSolar: false };
     function opts(n, val) { var o = [h('option', { value: '', text: '' })]; for (var i = 1; i <= n; i++) o.push(h('option', { value: i, selected: +val === i, text: String(i) })); return o; }
     var name = h('input', { class: 'in', id: 'f-name', type: 'text', maxlength: 20, autocomplete: 'off', value: v.name });
     var solar = h('input', { type: 'radio', name: 'f-cal', value: 'solar', checked: v.calendar !== 'lunar' });
@@ -540,8 +554,12 @@
     var leapRow = h('label', { class: 'check', for: 'f-leap', hidden: v.calendar !== 'lunar' }, leap, tr('윤달이에요', 'Leap month'));
     var t = h('input', { class: 'in', id: 'f-t', type: 'time', value: p && !p.unknownTime ? pad(p.hour) + ':' + pad(p.minute) : '', disabled: !!v.unknownTime });
     var unknown = h('input', { type: 'checkbox', id: 'f-unknown', checked: !!v.unknownTime });
+    var curPlace = S.placeById(v.place).id;
+    function placeGroup(kr, label) { return h('optgroup', { label: label }, S.PLACES.filter(function (x) { return !!x.kr === kr; }).map(function (x) { return h('option', { value: x.id, selected: x.id === curPlace, text: tr(x.ko, x.en) }); })); }
+    var place = h('select', { class: 'in', id: 'f-place' }, placeGroup(true, tr('한국', 'Korea')), placeGroup(false, tr('해외', 'Abroad')));
+    var trueSolar = h('input', { type: 'checkbox', id: 'f-solar', checked: !!v.trueSolar && !v.unknownTime, disabled: !!v.unknownTime });
     var err = h('p', { class: 'err', role: 'alert', hidden: true });
-    function sync() { leapRow.hidden = !lunar.checked; if (!lunar.checked) leap.checked = false; t.disabled = unknown.checked; if (unknown.checked) t.value = ''; }
+    function sync() { leapRow.hidden = !lunar.checked; if (!lunar.checked) leap.checked = false; t.disabled = unknown.checked; if (unknown.checked) t.value = ''; trueSolar.disabled = unknown.checked; if (unknown.checked) trueSolar.checked = false; }
     [solar, lunar, unknown].forEach(function (el) { el.addEventListener('change', sync); });
     function fail(code) { err.textContent = tr.apply(null, ERR[code] || ERR.date); err.hidden = false; }
     function submit(ev) {
@@ -553,7 +571,8 @@
       if (!unknown.checked && !tm) return fail('time');
       var rec = { id: p ? p.id : 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: nm.slice(0, 20),
         calendar: lunar.checked ? 'lunar' : 'solar', year: parseInt(y.value, 10), month: parseInt(m.value, 10), day: parseInt(d.value, 10),
-        leap: leap.checked, unknownTime: unknown.checked, hour: tm ? +tm[1] : 0, minute: tm ? +tm[2] : 0 };
+        leap: leap.checked, unknownTime: unknown.checked, hour: tm ? +tm[1] : 0, minute: tm ? +tm[2] : 0,
+        place: S.placeById(place.value).id, trueSolar: trueSolar.checked && !unknown.checked, gender: p ? p.gender : null };
       var r = S.compute(rec);
       if (!r.ok) return fail(r.error);
       if (p) people = people.map(function (x) { return x.id === p.id ? rec : x; }); else { people.push(rec); curId = rec.id; }
@@ -577,6 +596,8 @@
           leapRow),
         h('div', { class: 'f' }, h('label', { class: 'l', for: 'f-t', text: tr('태어난 시간', 'Time of birth') }), t,
           h('label', { class: 'check', for: 'f-unknown' }, unknown, tr('태어난 시간을 몰라요', 'I do not know the time of birth'))),
+        h('div', { class: 'f' }, h('label', { class: 'l', for: 'f-place', text: tr('태어난 곳', 'Place of birth') }), place,
+          h('label', { class: 'check', for: 'f-solar' }, trueSolar, tr('경도로 시간 맞추기 (진태양시)', 'Adjust for longitude (true solar time)'))),
         err,
         h('div', { class: 'f' }, h('button', { type: 'submit', class: 'btn', text: first ? tr('시작하기', 'Start') : tr('저장', 'Save') }),
           p ? h('button', { type: 'button', class: 'btn danger', onclick: function () {
@@ -621,7 +642,9 @@
       h('h2', { text: tr('계산 방식', 'How it is calculated') }),
       ul([tr('해는 입춘에, 달은 절기에 바뀝니다. 날은 자정에 바뀝니다.', 'The year changes at Ipchun and the month at a solar term. The day changes at midnight.'),
         tr('밤 11시대에 태어나면 일주는 그날 것을 쓰고 시주는 자시로 봅니다.', 'For births between 11 p.m. and midnight the day pillar stays that day and the hour counts as Ja.'),
-        tr('넣은 시간을 한국 시간으로 보고, 지역에 따른 시간 보정은 하지 않습니다. 절기 시각의 오차는 15분쯤입니다.', 'Times are read as Korea Standard Time with no local correction. Solar-term times are accurate to about 15 minutes.'),
+        tr('넣은 시간은 태어난 곳의 그때 시간대로 봅니다. 서머타임(한국은 1948~1951년, 1955~1960년, 1987~1988년)이었으면 그만큼 빼고 일주와 시주를 셉니다.', 'Times are read in the time zone of the place of birth at that time. During daylight saving time (in Korea 1948–1951, 1955–1960 and 1987–1988) the extra hour is taken off before counting the day and hour pillars.'),
+        tr('1954년 3월 21일부터 1961년 8월 10일까지 한국 표준시는 지금보다 30분 늦었습니다. 절기는 그 시계로 맞춥니다.', 'From 21 March 1954 to 10 August 1961 Korean standard time was 30 minutes behind the present time. Solar terms are matched to that clock.'),
+        tr('"경도로 시간 맞추기"를 고르면 태어난 곳의 경도로 맞춘 평균 태양시로 일주와 시주를 셉니다. 절기 시각의 오차는 15분쯤입니다.', 'With "Adjust for longitude", the day and hour pillars use mean solar time for the longitude of the place of birth. Solar-term times are accurate to about 15 minutes.'),
         tr('오행은 여덟 글자를 하나씩 셉니다 (지장간은 세지 않습니다).', 'Elements are counted once per letter (hidden stems are not counted).'),
         tr('오늘의 운세는 이 기기의 날짜를 씁니다. 내 일간과 그날 천간의 오행 관계 다섯 가지로 글을 고릅니다.', 'The daily reading uses this device\'s date and is chosen from five relations between your day master and the day\'s stem.'),
         tr('사주는 유파에 따라 계산이 조금씩 다릅니다.', 'Schools of Saju differ slightly in how they calculate.')]),
