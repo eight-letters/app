@@ -40,6 +40,26 @@
     el.appendChild(typeof c === 'string' ? doc.createTextNode(c) : c);
   }
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  // 화면을 다시 그리면 누른 단추가 지워져 키보드 초점이 맨 앞으로 간다. 다시 그린 뒤 같은 순서의 칸으로 초점을 돌려준다.
+  // 고른 날의 풀이처럼 data-say 가 붙은 글이 바뀌면 화면 낭독기에 읽어 준다 (다시 그리면 aria-live 칸도 새로 생겨 읽히지 않으므로).
+  var FOCUSABLE = 'button, input, select, a[href]';
+  function keepFocus(box, redraw) {
+    var els = box.querySelectorAll(FOCUSABLE), at = Array.prototype.indexOf.call(els, doc.activeElement), before = sayText(box);
+    redraw();
+    if (at < 0) return false;
+    els = box.querySelectorAll(FOCUSABLE);
+    if (els.length) els[Math.min(at, els.length - 1)].focus();
+    var now = sayText(box);
+    if (now && now !== before) say(now);
+    return true;
+  }
+  function sayText(box) { var el = box.querySelector('[data-say]'); return el ? (el.innerText || el.textContent).replace(/\s+/g, ' ').trim() : ''; }
+  var live = null;
+  function say(t) {
+    if (!live) { live = h('div', { class: 'sr', 'aria-live': 'polite' }); doc.body.appendChild(live); }
+    live.textContent = '';
+    setTimeout(function () { live.textContent = t; }, 60);
+  }
   function pad(n) { return ('0' + n).slice(-2); }
   function hasBatchim(word) {
     var c = word.charCodeAt(word.length - 1);
@@ -90,6 +110,17 @@
 
   function go(tab) { state.tab = tab; state.view = null; state.open = null; state.cal = null; render(true); }
   function render(toTop) {
+    // 같은 화면 안에서 고친 것이면 초점을 제자리에 두고, 다른 화면으로 넘어가면 새 화면의 제목으로 옮긴다
+    var inTabs = tabs.contains(doc.activeElement);
+    if (toTop || inTabs) { drawAll(toTop); focusTitle(); }
+    else keepFocus(scr, function () { drawAll(toTop); });
+  }
+  function focusTitle() {
+    var hd = scr.querySelector('h1, h2') || scr;
+    if (hd !== scr) hd.setAttribute('tabindex', '-1');
+    try { hd.focus({ preventScroll: true }); } catch (e) { hd.focus(); }
+  }
+  function drawAll(toTop) {
     doc.title = tr('여덟 글자', 'Eight Letters');
     clear(scr);
     var first = !people.length;
@@ -130,7 +161,8 @@
   // 대운: 10년마다 바뀌는 흐름. 방향을 정하려면 성별이 필요해서 이 칸에서만 묻는다. getG, setG 로 읽고 적는다.
   function luckCard(r, getG, setG) {
     var box = h('div', { class: 'card luck' }), sel = null;
-    function draw() {
+    function draw() { keepFocus(box, drawNow); }
+    function drawNow() {
       var gt = T.grannyTexts && T.grannyTexts[lang()], lt = (gt && gt.luck) || T.luckTexts[lang()], L = S.luckCycles(r, getG());
       clear(box);
       if (!L) {
@@ -156,7 +188,7 @@
             onclick: function () { sel = i; draw(); } },
             h('small', { text: tr(age + '세~', 'Age ' + age) }), h('i', { lang: 'zh-Hant', 'aria-hidden': 'true', text: S.STEMS[x.s] + S.BRANCHES[x.b] }), h('small', { text: String(x.fromYear) }));
         })),
-        h('div', { class: 'luckday ' + EL[e], 'aria-live': 'polite' },
+        h('div', { class: 'luckday ' + EL[e], 'data-say': '' },
           h('span', { class: 'badge ' + EL[e], text: c.fromYear + '~' + c.toYear + ' · ' + S.STEMS[c.s] + S.BRANCHES[c.b] + ' ' + pillarNameKo(c) + tr(' 대운', ' cycle') + (sel === nowI ? tr(' · 지금', ' · now') : '') }),
           h('h3', { text: rel.title }), h('p', { text: rel.body })),
         h('p', { class: 'small', text: lt.note + (L.approx ? ' ' + lt.approx : '') }),
@@ -202,10 +234,10 @@
       var today = isNow && c.d === t.getDate();
       // 운세 글의 첫 줄은 "오늘은 …"으로 시작하므로, 다른 날에는 "이날은 …"으로 바꾼다
       var mood = today ? d.mood : d.mood.replace(/^오늘은/, '이날은').replace(/^Today is/, 'This is');
-      detail = h('div', { class: 'card ' + EL[d.element] },
+      detail = h('div', { class: 'card ' + EL[d.element], 'data-say': '' },
         h('span', { class: 'badge', text: dateLabel(at) + ' · ' + S.STEMS[d.pillar.s] + S.BRANCHES[d.pillar.b] + ' ' + pillarNameKo(d.pillar) + tr('일', ' day') + (today ? tr(' · 오늘', ' · today') : '') }),
         h('h3', { text: d.title }), h('p', { text: mood + ' ' + d.body }), fillDayNote(r, at, today), luckLine(r, c.y, c.m, c.d, today));
-    } else detail = h('div', { class: 'card' }, h('p', { style: 'margin:0', text: tr('날짜를 누르면 그날의 운세를 읽어 주마.', 'Tap a date to read that day.') }));
+    } else detail = h('div', { class: 'card', 'data-say': '' }, h('p', { style: 'margin:0', text: tr('날짜를 누르면 그날의 운세를 읽어 주마.', 'Tap a date to read that day.') }));
     return [
       h('div', { class: 'top' }, h('h1', { text: tr('달력', 'Calendar') }), whoButton(r)),
       h('div', { class: 'card cal' },
@@ -252,8 +284,8 @@
     var ye = S.STEM_ELEMENT[now.year.s], yrel = S.relation(S.STEM_ELEMENT[r.dayMaster], ye), yt = T.yearTexts[lang()].relation[yrel];
     var myE = S.STEM_ELEMENT[r.dayMaster];
     var detail = null;
-    if (state.open === 'month') detail = h('div', { class: 'card ' + EL[m.element] }, h('span', { class: 'badge', text: tr('이달 · ', 'This month · ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b] + ' ' + pillarNameKo(m.pillar) + tr('월', ' month') }), h('h3', { text: m.title }), h('p', { text: m.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 달은 절기에 바뀐단다.', 'In Saju the month changes at a solar term.') }));
-    if (state.open === 'year') detail = h('div', { class: 'card ' + EL[ye] }, h('span', { class: 'badge', text: now.year && (S.yearAt(new Date()).sajuYear + ' · ' + S.STEMS[now.year.s] + S.BRANCHES[now.year.b] + ' ' + pillarNameKo(now.year) + tr('년', ' year')) }), h('h3', { text: yt.title }), h('p', { text: T.yearTexts[lang()].mood[ye] }), h('p', { text: yt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 해는 입춘(2월 4일 무렵)에 바뀐단다.', 'In Saju the year changes at Ipchun (around Feb 4).') }));
+    if (state.open === 'month') detail = h('div', { class: 'card ' + EL[m.element], 'data-say': '' }, h('span', { class: 'badge', text: tr('이달 · ', 'This month · ') + S.STEMS[m.pillar.s] + S.BRANCHES[m.pillar.b] + ' ' + pillarNameKo(m.pillar) + tr('월', ' month') }), h('h3', { text: m.title }), h('p', { text: m.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 달은 절기에 바뀐단다.', 'In Saju the month changes at a solar term.') }));
+    if (state.open === 'year') detail = h('div', { class: 'card ' + EL[ye], 'data-say': '' }, h('span', { class: 'badge', text: now.year && (S.yearAt(new Date()).sajuYear + ' · ' + S.STEMS[now.year.s] + S.BRANCHES[now.year.b] + ' ' + pillarNameKo(now.year) + tr('년', ' year')) }), h('h3', { text: yt.title }), h('p', { text: T.yearTexts[lang()].mood[ye] }), h('p', { text: yt.body }), h('p', { class: 'small', style: 'margin:8px 0 0', text: tr('사주에서 해는 입춘(2월 4일 무렵)에 바뀐단다.', 'In Saju the year changes at Ipchun (around Feb 4).') }));
     // 올해를 펼치면 내년(다음 입춘부터의 해)도 함께 보여 준다
     var detail2 = null;
     if (state.open === 'year') {
